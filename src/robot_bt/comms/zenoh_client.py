@@ -16,10 +16,14 @@ class ZenohClient:
 
     def __init__(self, config: dict) -> None:
         zenoh_cfg = zenoh.Config()
-        connect_endpoint = config.get("connect", "tcp/localhost:7447")
-        zenoh_cfg.insert_json5("connect/endpoints", f'["{connect_endpoint}"]')
+
+        # The BT computer listens — the ROS2 bridge on the backend connects to us.
+        # Backend alias: zenoh-bridge-ros2dds -e tcp/<BT_IP>:7447
+        listen_endpoint = config.get("listen", "tcp/0.0.0.0:7447")
+        zenoh_cfg.insert_json5("listen/endpoints", f'["{listen_endpoint}"]')
+
         self._session = zenoh.open(zenoh_cfg)
-        logger.info("Zenoh session opened, connecting to %s", connect_endpoint)
+        logger.info("Zenoh session listening on %s", listen_endpoint)
 
     def publish(self, key_expr: str, payload: bytes) -> None:
         """Publish to a Zenoh key-expression (maps to a ROS2 topic)."""

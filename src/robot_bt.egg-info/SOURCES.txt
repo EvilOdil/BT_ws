@@ -11,17 +11,12 @@ src/robot_bt.egg-info/top_level.txt
 src/robot_bt/comms/__init__.py
 src/robot_bt/comms/mqtt_client.py
 src/robot_bt/comms/ros2_bridge.py
-src/robot_bt/comms/zenoh_client.py
 src/robot_bt/db/__init__.py
 src/robot_bt/db/models.py
 src/robot_bt/db/queries.py
 src/robot_bt/db/session.py
 src/robot_bt/schemas/__init__.py
 src/robot_bt/schemas/mqtt_messages.py
-src/robot_bt/serialization/__init__.py
-src/robot_bt/serialization/custom_msgs.py
-src/robot_bt/serialization/geometry_msgs.py
-src/robot_bt/serialization/std_srvs.py
 src/robot_bt/tree/__init__.py
 src/robot_bt/tree/common.py
 src/robot_bt/tree/guards.py

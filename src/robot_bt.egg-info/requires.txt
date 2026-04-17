@@ -1,5 +1,4 @@
 py-trees>=2.4.0
-eclipse-zenoh>=1.0.0
 paho-mqtt>=2.0
 sqlalchemy>=2.0
 psycopg2-binary>=2.9

@@ -1,0 +1,49 @@
+robot_id: "robot_01"
+
+tick_rate_s: 0.1
+
+mqtt:
+  host: "localhost"
+  port: 1883
+  username: ""
+  password: ""
+  keepalive: 60
+
+zenoh:
+  connect: "tcp/192.168.1.100:7447"
+
+database:
+  url: "postgresql+psycopg2://robot:changeme@localhost:5432/robot_bt"
+
+ros2:
+  services:
+    dlio_start: "/dlio/start"
+    dlio_stop: "/dlio/stop"
+    mola_start: "/mola/start"
+    mola_stop: "/mola/stop"
+    set_gait: "/set_gait"
+  actions:
+    rosbag_record: "/rosbag_record"
+    map_generation: "/map_generation"
+    navigate_to_pose: "/navigate_to_pose"
+  topics:
+    initial_pose: "/initialpose"
+    goal_pose: "/goal_pose"
+
+initial_pose:
+  frame_id: "map"
+  position:
+    x: 7.7779
+    y: -17.2161
+    z: -3.0
+  orientation:
+    z: 0.2925
+    w: 0.9563
+  covariance: [
+    0.25, 0, 0, 0, 0, 0,
+    0, 0.25, 0, 0, 0, 0,
+    0, 0, 0.25, 0, 0, 0,
+    0, 0, 0, 0.1, 0, 0,
+    0, 0, 0, 0, 0.1, 0,
+    0, 0, 0, 0, 0, 0.1
+  ]

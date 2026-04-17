@@ -1,0 +1,24 @@
+[project]
+name = "robot-bt"
+version = "0.1.0"
+description = "Behavior tree orchestrator for legged robot mapping and navigation"
+requires-python = ">=3.11"
+dependencies = [
+    "py-trees>=2.4.0",
+    "eclipse-zenoh>=1.0.0",
+    "paho-mqtt>=2.0",
+    "sqlalchemy>=2.0",
+    "psycopg2-binary>=2.9",
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+robot-bt = "robot_bt.main:run"
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

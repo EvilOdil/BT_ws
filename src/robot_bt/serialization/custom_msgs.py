@@ -1,6 +1,7 @@
 """CDR serialization for custom/project-specific ROS2 message types.
 
 Covers:
+- MolaRuntimeParamSet service (toggle MOLA SLAM active state)
 - AddTwoInts service (used for /set_gait: a=gait_id, b=0)
 - Rosbag recording action goal
 - Map generation action goal
@@ -11,6 +12,47 @@ from __future__ import annotations
 import struct
 
 CDR_HEADER = b"\x00\x01\x00\x00"
+
+
+# ── MOLA Runtime Param Set ──────────────────────────────────────────────────
+
+# YAML parameter strings for mola_msgs/srv/MolaRuntimeParamSet
+MOLA_ACTIVE_PARAMS = "mola::LidarOdometry:lidar_odom:\n  active: true\n"
+MOLA_INACTIVE_PARAMS = "mola::LidarOdometry:lidar_odom:\n  active: false\n"
+
+
+def serialize_mola_runtime_param_set_request(parameters: str) -> bytes:
+    """Serialize mola_msgs/srv/MolaRuntimeParamSet_Request.
+
+    Equivalent to:
+      ros2 service call /mola_runtime_param_set mola_msgs/srv/MolaRuntimeParamSet \\
+        "{parameters: \\"mola::LidarOdometry:lidar_odom:\\n  active: true\\n\\"}"
+
+    Request layout: string parameters
+    """
+    buf = bytearray(CDR_HEADER)
+    encoded = parameters.encode("utf-8") + b"\x00"
+    buf += struct.pack("<I", len(encoded))
+    buf += encoded
+    return bytes(buf)
+
+
+def deserialize_mola_runtime_param_set_response(data: bytes) -> dict:
+    """Deserialize mola_msgs/srv/MolaRuntimeParamSet_Response.
+
+    Assumed layout: bool success + string message
+    """
+    offset = 4  # skip CDR header
+    success = struct.unpack_from("<B", data, offset)[0]
+    offset += 1
+
+    # Align to 4 bytes for string length field
+    offset += (4 - offset % 4) % 4
+    msg_len = struct.unpack_from("<I", data, offset)[0]
+    offset += 4
+    message = data[offset : offset + msg_len - 1].decode("utf-8") if msg_len > 0 else ""
+
+    return {"success": bool(success), "message": message}
 
 
 # ── SetGait via AddTwoInts ──────────────────────────────────────────────────

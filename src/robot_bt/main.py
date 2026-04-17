@@ -58,6 +58,8 @@ async def async_main(config_path: str = "config/default.yaml") -> None:
     # Zenoh
     zenoh_client = ZenohClient(config["zenoh"])
     ros2_bridge = ROS2Bridge(zenoh_client, config)
+    # Subscribe to the robot's current pose so NavigateToWaypoint can detect reach
+    ros2_bridge.start_robot_pose_subscription()
     logger.info("Zenoh bridge initialized")
 
     # Initialize blackboard with default values

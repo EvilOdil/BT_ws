@@ -13,10 +13,14 @@ from typing import Any
 
 from robot_bt.comms.zenoh_client import ZenohClient
 from robot_bt.serialization.custom_msgs import (
+    MOLA_ACTIVE_PARAMS,
+    MOLA_INACTIVE_PARAMS,
     deserialize_add_two_ints_response,
     deserialize_map_generation_result,
+    deserialize_mola_runtime_param_set_response,
     serialize_add_two_ints_request,
     serialize_map_generation_goal,
+    serialize_mola_runtime_param_set_request,
     serialize_rosbag_record_goal,
 )
 from robot_bt.serialization.geometry_msgs import (
@@ -40,6 +44,11 @@ class ROS2Bridge:
         self._services = config.get("ros2", {}).get("services", {})
         self._actions = config.get("ros2", {}).get("actions", {})
         self._topics = config.get("ros2", {}).get("topics", {})
+
+        # Latest robot pose from subscription (thread-safe)
+        self._pose_lock = threading.Lock()
+        self._latest_robot_pose: dict | None = None
+        self._robot_pose_sub: Any = None
 
     def _svc(self, key: str) -> str:
         return self._services[key]
@@ -72,25 +81,35 @@ class ROS2Bridge:
         return result["success"]
 
     def start_mola_slam(self) -> bool:
-        """Start MOLA SLAM algorithm via SetBool service."""
-        svc = self._svc("mola_start")
-        payload = serialize_set_bool_request(True)
+        """Activate MOLA LidarOdometry via MolaRuntimeParamSet service.
+
+        Equivalent to:
+          ros2 service call /mola_runtime_param_set mola_msgs/srv/MolaRuntimeParamSet \\
+            "{parameters: \"mola::LidarOdometry:lidar_odom:\\n  active: true\\n\"}"
+        """
+        svc = self._svc("mola_runtime_param_set")
+        payload = serialize_mola_runtime_param_set_request(MOLA_ACTIVE_PARAMS)
         reply = self._zenoh.call_service(svc, payload)
         if reply is None:
             return False
-        result = deserialize_set_bool_response(reply)
-        logger.info("MOLA start: %s", result)
+        result = deserialize_mola_runtime_param_set_response(reply)
+        logger.info("MOLA activate: %s", result)
         return result["success"]
 
     def stop_mola_slam(self) -> bool:
-        """Stop MOLA SLAM algorithm via SetBool service."""
-        svc = self._svc("mola_stop")
-        payload = serialize_set_bool_request(False)
+        """Deactivate MOLA LidarOdometry via MolaRuntimeParamSet service.
+
+        Equivalent to:
+          ros2 service call /mola_runtime_param_set mola_msgs/srv/MolaRuntimeParamSet \\
+            "{parameters: \"mola::LidarOdometry:lidar_odom:\\n  active: false\\n\"}"
+        """
+        svc = self._svc("mola_runtime_param_set")
+        payload = serialize_mola_runtime_param_set_request(MOLA_INACTIVE_PARAMS)
         reply = self._zenoh.call_service(svc, payload)
         if reply is None:
             return False
-        result = deserialize_set_bool_response(reply)
-        logger.info("MOLA stop: %s", result)
+        result = deserialize_mola_runtime_param_set_response(reply)
+        logger.info("MOLA deactivate: %s", result)
         return result["success"]
 
     # ── Gait Service ────────────────────────────────────────────────────
@@ -225,38 +244,41 @@ class ROS2Bridge:
         logger.info("Map generation result: %s", result)
         return result
 
-    # ── Navigation ──────────────────────────────────────────────────────
+    # ── Robot Pose Subscription (for waypoint reach detection) ──────────
 
-    def send_navigation_goal(
-        self,
-        *,
-        frame_id: str,
-        pos_x: float,
-        pos_y: float,
-        pos_z: float,
-        ori_x: float = 0.0,
-        ori_y: float = 0.0,
-        ori_z: float = 0.0,
-        ori_w: float = 1.0,
-    ) -> bool:
-        """Send a NavigateToPose action goal through Zenoh."""
-        action = self._actions["navigate_to_pose"]
-        goal_key = f"rq{action}/_action/send_goalRequest"
-        payload = serialize_pose_stamped(
-            frame_id=frame_id,
-            pos_x=pos_x,
-            pos_y=pos_y,
-            pos_z=pos_z,
-            ori_x=ori_x,
-            ori_y=ori_y,
-            ori_z=ori_z,
-            ori_w=ori_w,
-        )
-        reply = self._zenoh.call_service(
-            goal_key.replace("Request", ""), payload, timeout_s=300.0
-        )
-        if reply is None:
-            logger.error("Navigation goal failed or timed out")
-            return False
-        logger.info("Navigation goal accepted/completed")
-        return True
+    def start_robot_pose_subscription(self) -> None:
+        """Subscribe to the robot's current pose topic to enable proximity checks.
+
+        The pose is published by SLAM (MOLA/DLIO) as PoseStamped.
+        """
+        topic = self._topics.get("robot_pose", "/robot_pose")
+        key_expr = f"rt{topic}"
+
+        def on_pose(sample: Any) -> None:
+            try:
+                pose = deserialize_pose_stamped(bytes(sample.payload))
+                with self._pose_lock:
+                    self._latest_robot_pose = pose
+            except Exception:
+                logger.exception("Failed to deserialize robot pose")
+
+        self._robot_pose_sub = self._zenoh.subscribe(key_expr, on_pose)
+        logger.info("Subscribed to robot pose at %s", key_expr)
+
+    def get_robot_position(self) -> tuple[float, float, float] | None:
+        """Return the latest robot position (x, y, z), or None if not received yet."""
+        with self._pose_lock:
+            if self._latest_robot_pose is None:
+                return None
+            pos = self._latest_robot_pose["position"]
+            return (pos["x"], pos["y"], pos["z"])
+
+    def distance_to(self, target_x: float, target_y: float, target_z: float) -> float | None:
+        """Compute 3D distance from latest robot position to a target. None if no pose yet."""
+        pos = self.get_robot_position()
+        if pos is None:
+            return None
+        dx = pos[0] - target_x
+        dy = pos[1] - target_y
+        dz = pos[2] - target_z
+        return math.sqrt(dx * dx + dy * dy + dz * dz)

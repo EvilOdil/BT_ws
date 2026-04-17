@@ -21,6 +21,7 @@ Sequence:
 from __future__ import annotations
 
 import logging
+import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any
 
@@ -234,12 +235,28 @@ class SetGaitPattern(py_trees.behaviour.Behaviour):
 
 
 class NavigateToWaypoint(py_trees.behaviour.Behaviour):
-    """Publish goal pose and wait for navigation result."""
+    """Publish goal pose to /goal_pose topic, then poll robot pose for proximity.
 
-    def __init__(self, name: str, ros2_bridge: ROS2Bridge) -> None:
+    Equivalent to running (per waypoint, with values from the DB):
+      ros2 topic pub /goal_pose geometry_msgs/msg/PoseStamped "{...}" -1
+
+    Returns SUCCESS when the robot is within `tolerance_m` of the target,
+    FAILURE on timeout or abort request.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        ros2_bridge: ROS2Bridge,
+        tolerance_m: float,
+        timeout_s: float,
+    ) -> None:
         super().__init__(name)
         self._bridge = ros2_bridge
-        self._future: Future | None = None
+        self._tolerance = tolerance_m
+        self._timeout = timeout_s
+        self._target: tuple[float, float, float] | None = None
+        self._start_time: float = 0.0
 
     def setup(self, **kwargs) -> None:
         self.bb = self.attach_blackboard_client()
@@ -247,11 +264,15 @@ class NavigateToWaypoint(py_trees.behaviour.Behaviour):
         self.bb.register_key(key="mission/abort_requested", access=py_trees.common.Access.READ)
 
     def initialise(self) -> None:
+        """Publish the goal pose once (like `ros2 topic pub -1`)."""
         wp = self.bb.get("mission/current_waypoint")
         pos = wp["position"]
         ori = wp["orientation"]
-        self._future = _executor.submit(
-            self._bridge.send_navigation_goal,
+
+        self._target = (pos["x"], pos["y"], pos["z"])
+        self._start_time = time.monotonic()
+
+        self._bridge.publish_goal_pose(
             frame_id=wp.get("frame_id", "map"),
             pos_x=pos["x"],
             pos_y=pos["y"],
@@ -261,9 +282,13 @@ class NavigateToWaypoint(py_trees.behaviour.Behaviour):
             ori_z=ori.get("z", 0.0),
             ori_w=ori.get("w", 1.0),
         )
+        logger.info(
+            "Goal pose published: (%.3f, %.3f, %.3f) frame=%s",
+            pos["x"], pos["y"], pos["z"], wp.get("frame_id", "map"),
+        )
 
     def update(self) -> py_trees.common.Status:
-        # Check abort
+        # Abort check
         try:
             if self.bb.get("mission/abort_requested"):
                 logger.warning("Mission abort requested during navigation")
@@ -271,20 +296,28 @@ class NavigateToWaypoint(py_trees.behaviour.Behaviour):
         except KeyError:
             pass
 
-        if self._future is None:
+        # Timeout check
+        if time.monotonic() - self._start_time > self._timeout:
+            logger.error("Waypoint navigation timed out after %.1fs", self._timeout)
             return py_trees.common.Status.FAILURE
-        if not self._future.done():
+
+        if self._target is None:
+            return py_trees.common.Status.FAILURE
+
+        # Proximity check against latest robot pose
+        distance = self._bridge.distance_to(*self._target)
+        if distance is None:
+            logger.debug("No robot pose received yet, waiting...")
             return py_trees.common.Status.RUNNING
-        try:
-            result = self._future.result()
-        except Exception as e:
-            logger.error("Navigation failed: %s", e)
-            return py_trees.common.Status.FAILURE
-        return py_trees.common.Status.SUCCESS if result else py_trees.common.Status.FAILURE
+
+        if distance <= self._tolerance:
+            logger.info("Waypoint reached (distance=%.3fm)", distance)
+            return py_trees.common.Status.SUCCESS
+
+        return py_trees.common.Status.RUNNING
 
     def terminate(self, new_status: py_trees.common.Status) -> None:
-        if new_status == py_trees.common.Status.INVALID and self._future and not self._future.done():
-            self._future.cancel()
+        self._target = None
 
 
 class ReportWaypointDone(py_trees.behaviour.Behaviour):
@@ -357,13 +390,17 @@ def create_navigation_subtree(
     """Build the complete autonomous navigation subtree."""
     nav_seq = py_trees.composites.Sequence("Navigation", memory=True)
 
+    nav_cfg = config.get("navigation", {})
+    tolerance_m = nav_cfg.get("waypoint_tolerance_m", 0.5)
+    timeout_s = nav_cfg.get("waypoint_timeout_s", 300.0)
+
     # Waypoint execution sequence (one iteration)
     wp_sequence = py_trees.composites.Sequence("WaypointExec", memory=True)
     wp_sequence.add_children(
         [
             GetNextWaypoint("GetWP"),
             SetGaitPattern("SetGait", ros2_bridge),
-            NavigateToWaypoint("Navigate", ros2_bridge),
+            NavigateToWaypoint("Navigate", ros2_bridge, tolerance_m, timeout_s),
             ReportWaypointDone("ReportWP", mqtt_client, db_session_factory),
         ]
     )

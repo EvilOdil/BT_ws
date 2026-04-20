@@ -1,0 +1,79 @@
+networks:
+  bt_net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+
+services:
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: bt_postgres
+    restart: unless-stopped
+    networks: [bt_net]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    environment:
+      POSTGRES_DB:       ${DB_NAME:-robot_bt}
+      POSTGRES_USER:     ${DB_USER:-robot}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-robot} -d ${DB_NAME:-robot_bt}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: bt_mosquitto
+    restart: unless-stopped
+    networks: [bt_net]
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    ports:
+      - "1883:1883"
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -t '$$SYS/#' -C 1 -i healthcheck -W 2 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+  robot-bt:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bt_main
+    restart: unless-stopped
+    networks: [bt_net]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+    environment:
+      ROBOT_ID:            ${ROBOT_ID:-robot_01}
+      DB_HOST:             postgres
+      DB_PORT:             ${DB_PORT:-5432}
+      DB_NAME:             ${DB_NAME:-robot_bt}
+      DB_USER:             ${DB_USER:-robot}
+      DB_PASSWORD:         ${DB_PASSWORD:?DB_PASSWORD must be set}
+      MQTT_HOST:           mosquitto
+      MQTT_PORT:           ${MQTT_PORT:-1883}
+      MQTT_USER:           ${MQTT_USER:-}
+      MQTT_PASSWORD:       ${MQTT_PASSWORD:-}
+      ZENOH_BACKEND_IP:    ${ZENOH_BACKEND_IP:-192.168.8.181}
+      ZENOH_BACKEND_PORT:  ${ZENOH_BACKEND_PORT:-7447}
+    # Uncomment for live code reloads during development:
+    # volumes:
+    #   - ./src:/app/src
+    #   - ./config:/app/config
+    healthcheck:
+      test: ["CMD-SHELL", "kill -0 $$(cat /tmp/robot_bt.pid 2>/dev/null) 2>/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s

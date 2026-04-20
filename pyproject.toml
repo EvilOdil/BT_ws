@@ -2,7 +2,7 @@
 name = "robot-bt"
 version = "0.1.0"
 description = "Behavior tree orchestrator for legged robot mapping and navigation"
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 dependencies = [
     "py-trees>=2.4.0",
     "paho-mqtt>=2.0",

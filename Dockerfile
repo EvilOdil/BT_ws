@@ -18,24 +18,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       netcat-openbsd \
    && rm -rf /var/lib/apt/lists/*
 
-# Try apt binary for mola_msgs; fall back to source build.
+# Build mola_msgs from source (MOLAorg/mola_msgs) to guarantee message
+# definitions match the backend's build exactly.
 RUN . /opt/ros/humble/setup.sh \
- && apt-get update \
- && (apt-get install -y --no-install-recommends ros-humble-mola-msgs \
-       && touch /opt/mola_msgs_from_apt \
-     || echo "ros-humble-mola-msgs not in apt; source build will run") \
- ; rm -rf /var/lib/apt/lists/*
-
-RUN if [ ! -f /opt/mola_msgs_from_apt ]; then \
-      . /opt/ros/humble/setup.sh \
-      && mkdir -p /opt/ros2_ws/src \
-      && git clone --depth 1 https://github.com/MOLAorg/mola_msgs.git \
-                             /opt/ros2_ws/src/mola_msgs \
-      && cd /opt/ros2_ws \
-      && colcon build --packages-select mola_msgs \
-                      --cmake-args -DCMAKE_BUILD_TYPE=Release \
-      && rm -rf build log src ; \
-    fi
+ && mkdir -p /opt/ros2_ws/src \
+ && git clone --depth 1 https://github.com/MOLAorg/mola_msgs.git \
+                        /opt/ros2_ws/src/mola_msgs \
+ && cd /opt/ros2_ws \
+ && colcon build --packages-select mola_msgs \
+                 --cmake-args -DCMAKE_BUILD_TYPE=Release \
+ && rm -rf build log src
 
 WORKDIR /app
 

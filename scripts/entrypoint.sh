@@ -3,11 +3,8 @@
 set -euo pipefail
 
 source /opt/ros/humble/setup.bash
-
-if [ ! -f /opt/mola_msgs_from_apt ] && [ -f /opt/ros2_ws/install/setup.bash ]; then
-    source /opt/ros2_ws/install/setup.bash
-    echo "[entrypoint] Sourced mola_msgs overlay workspace"
-fi
+source /opt/ros2_ws/install/setup.bash
+echo "[entrypoint] Sourced mola_msgs overlay workspace"
 
 ZENOH_BACKEND_IP="${ZENOH_BACKEND_IP:-192.168.8.181}"
 ZENOH_BACKEND_PORT="${ZENOH_BACKEND_PORT:-7447}"

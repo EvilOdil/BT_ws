@@ -175,7 +175,7 @@ No host-side ROS2 installation is required.
 |---|---|
 | ROS2 Humble base | `FROM ros:humble-ros-base-jammy` |
 | rclpy, geometry-msgs, std-srvs, example-interfaces | `apt ros-humble-*` |
-| zenoh-bridge-ros2dds | `apt ros-humble-zenoh-bridge-ros2dds` |
+| zenoh-bridge-ros2dds | Eclipse Zenoh debian repo (`download.eclipse.org/zenoh/debian-repo`) |
 | rmw-cyclonedds-cpp | `apt ros-humble-rmw-cyclonedds-cpp` |
 | mola_msgs | `git clone MOLAorg/mola_msgs` + `colcon build` from source (always) |
 | py-trees, paho-mqtt, sqlalchemy, psycopg2, pydantic, pyyaml | `pip install` in image |

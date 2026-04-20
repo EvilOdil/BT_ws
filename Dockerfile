@@ -9,14 +9,26 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-humble-geometry-msgs \
       ros-humble-std-srvs \
       ros-humble-example-interfaces \
-      ros-humble-zenoh-bridge-ros2dds \
       ros-humble-rmw-cyclonedds-cpp \
       python3-colcon-common-extensions \
       python3-pip \
       git \
+      curl \
+      gnupg \
+      ca-certificates \
       postgresql-client \
       netcat-openbsd \
    && rm -rf /var/lib/apt/lists/*
+
+# Add Eclipse Zenoh debian repo and install zenoh-bridge-ros2dds.
+RUN mkdir -p /etc/apt/keyrings \
+ && curl -L https://download.eclipse.org/zenoh/debian-repo/zenoh-public-key \
+    | gpg --dearmor --yes --output /etc/apt/keyrings/zenoh-public-key.gpg \
+ && echo "deb [signed-by=/etc/apt/keyrings/zenoh-public-key.gpg] https://download.eclipse.org/zenoh/debian-repo/ /" \
+    | tee /etc/apt/sources.list.d/zenoh.list > /dev/null \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends zenoh-bridge-ros2dds \
+ && rm -rf /var/lib/apt/lists/*
 
 # Build mola_msgs from source (MOLAorg/mola_msgs) to guarantee message
 # definitions match the backend's build exactly.

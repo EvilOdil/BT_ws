@@ -86,6 +86,11 @@ source ~/ros2_ws/install/setup.bash
 sudo apt install -y ros-humble-zenoh-bridge-ros2dds
 ```
 
+sudo lsof -i :7447
+sudo kill -9 214884
+
+
+
 Verify it installed:
 ```bash
 source /opt/ros/humble/setup.bash

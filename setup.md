@@ -80,17 +80,17 @@ colcon build --packages-select mola_msgs
 source ~/ros2_ws/install/setup.bash
 ```
 
-### 1.4  Install zenoh-bridge-ros2dds
+### 1.4  Install zenoh bridge (DDS ↔ Zenoh)
 
 ```bash
-sudo apt install -y ros-humble-zenoh-bridge-ros2dds
+sudo apt install -y ros-humble-zenoh-bridge-dds
 ```
 
 Verify it installed:
 ```bash
 source /opt/ros/humble/setup.bash
-zenoh-bridge-ros2dds --help | head -5
-# Expected: zenoh-bridge-ros2dds ...
+/opt/ros/humble/lib/zenoh_bridge_dds/zenoh_bridge_dds --help | head -5
+# Expected: zenoh bridge for DDS ...
 ```
 
 ### 1.5  Install PostgreSQL
@@ -126,6 +126,9 @@ source /opt/ros/humble/setup.bash
 # If you built mola_msgs from source, also source that workspace:
 # source ~/ros2_ws/install/setup.bash
 
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -U pip setuptools wheel
 pip install -e .
 ```
 
@@ -141,6 +144,9 @@ CREATE USER robot WITH PASSWORD 'changeme';
 CREATE DATABASE robot_bt OWNER robot;
 \q
 EOF
+
+# If you already created the user before and get a password error later, reset it:
+# sudo -u postgres psql -c "ALTER USER robot WITH PASSWORD 'changeme';"
 ```
 
 ### 2.2  Apply the schema
@@ -149,6 +155,10 @@ EOF
 psql -U robot -h localhost -d robot_bt \
   -f /home/odilj/Documents/BT_ws/sql/schema.sql
 # Prompted for password: changeme
+
+# Non-interactive alternative:
+# PGPASSWORD=changeme psql -U robot -h localhost -d robot_bt \
+#   -f /home/odilj/Documents/BT_ws/sql/schema.sql
 ```
 
 ### 2.3  Verify tables exist
@@ -206,12 +216,12 @@ Open a dedicated terminal — keep this running the whole time:
 
 ```bash
 source /opt/ros/humble/setup.bash
-zenoh-bridge-ros2dds -e tcp/192.168.8.181:7447
+/opt/ros/humble/lib/zenoh_bridge_dds/zenoh_bridge_dds -e tcp/192.168.8.181:7447
 ```
 
 You should see output like:
 ```
-zenoh-bridge-ros2dds ... connecting to tcp/192.168.8.181:7447
+zenoh bridge for DDS ... connecting to tcp/192.168.8.181:7447
 ```
 
 ### 3.3  Verify ROS2 services are visible  ← CRITICAL CHECK
@@ -220,6 +230,18 @@ Open a new terminal and run:
 
 ```bash
 source /opt/ros/humble/setup.bash
+
+# DDS settings (recommended)
+# IMPORTANT: the backend and BT computer must use the same ROS_DOMAIN_ID.
+export ROS_DOMAIN_ID=21
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+
+# CycloneDDS config.
+# Current config binds DDS to the Wi‑Fi interface so you can discover/communicate with
+# other machines (including via zenoh bridge). For localhost-only mode, use a loopback-only
+# CycloneDDS config instead.
+export CYCLONEDDS_URI=file:///home/tharushi/cyclonedds.xml
+
 ros2 service list
 ```
 
@@ -314,7 +336,7 @@ You need **4 terminals** open simultaneously.
 
 ```bash
 source /opt/ros/humble/setup.bash
-zenoh-bridge-ros2dds -e tcp/192.168.8.181:7447
+/opt/ros/humble/lib/zenoh_bridge_dds/zenoh_bridge_dds -e tcp/192.168.8.181:7447
 ```
 
 ### Terminal 2 — MQTT monitor (optional but useful)

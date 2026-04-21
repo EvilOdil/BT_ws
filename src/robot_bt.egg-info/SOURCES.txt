@@ -1,4 +1,5 @@
 pyproject.toml
+setup.py
 src/robot_bt/__init__.py
 src/robot_bt/config.py
 src/robot_bt/main.py

@@ -2,7 +2,7 @@ Metadata-Version: 2.4
 Name: robot-bt
 Version: 0.1.0
 Summary: Behavior tree orchestrator for legged robot mapping and navigation
-Requires-Python: >=3.11
+Requires-Python: >=3.10
 Requires-Dist: py-trees>=2.4.0
 Requires-Dist: paho-mqtt>=2.0
 Requires-Dist: sqlalchemy>=2.0

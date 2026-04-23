@@ -86,13 +86,17 @@ class ROS2Bridge(Node):
     # ── DLIO SLAM ───────────────────────────────────────────────────────
 
     def start_dlio_slam(self):
-        """Return an rclpy Future for SetBool(True) on the DLIO start service."""
+        """Return a Future for SetBool(True) on /dlio/start, or None if not ready."""
+        if not self.dlio_start_client.service_is_ready():
+            return None
         req = SetBool.Request()
         req.data = True
         return self.dlio_start_client.call_async(req)
 
     def stop_dlio_slam(self):
-        """Return an rclpy Future for SetBool(False) on the DLIO stop service."""
+        """Return a Future for SetBool(False) on /dlio/stop, or None if not ready."""
+        if not self.dlio_stop_client.service_is_ready():
+            return None
         req = SetBool.Request()
         req.data = False
         return self.dlio_stop_client.call_async(req)
@@ -100,18 +104,17 @@ class ROS2Bridge(Node):
     # ── MOLA SLAM ───────────────────────────────────────────────────────
 
     def start_mola_slam(self):
-        """Return an rclpy Future activating MOLA LidarOdometry.
-
-        Equivalent to:
-          ros2 service call /mola_runtime_param_set mola_msgs/srv/MolaRuntimeParamSet \\
-            "{parameters: \\"mola::LidarOdometry:lidar_odom:\\n  active: true\\n\\"}"
-        """
+        """Return a Future activating MOLA LidarOdometry, or None if not ready."""
+        if not self.mola_client.service_is_ready():
+            return None
         req = MolaRuntimeParamSet.Request()
         req.parameters = MOLA_ACTIVE_PARAMS
         return self.mola_client.call_async(req)
 
     def stop_mola_slam(self):
-        """Return an rclpy Future deactivating MOLA LidarOdometry."""
+        """Return a Future deactivating MOLA LidarOdometry, or None if not ready."""
+        if not self.mola_client.service_is_ready():
+            return None
         req = MolaRuntimeParamSet.Request()
         req.parameters = MOLA_INACTIVE_PARAMS
         return self.mola_client.call_async(req)
@@ -119,11 +122,9 @@ class ROS2Bridge(Node):
     # ── Gait ────────────────────────────────────────────────────────────
 
     def set_gait(self, gait: int):
-        """Return an rclpy Future for AddTwoInts(a=gait, b=0) on /set_gait.
-
-        Equivalent to:
-          ros2 service call /set_gait example_interfaces/srv/AddTwoInts "{a: 1, b: 0}"
-        """
+        """Return a Future for AddTwoInts(a=gait, b=0) on /set_gait, or None if not ready."""
+        if not self.gait_client.service_is_ready():
+            return None
         req = AddTwoInts.Request()
         req.a = gait
         req.b = 0

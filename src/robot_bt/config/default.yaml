@@ -1,0 +1,52 @@
+robot_id: "robot_01"
+
+tick_rate_s: 0.1
+
+mqtt:
+  host: "localhost"
+  port: 1883
+  username: ""
+  password: ""
+  keepalive: 60
+
+
+database:
+  url: "postgresql+psycopg2://robot:your_secure_password@localhost:5432/robot_bt"
+
+ros2:
+  services:
+    dlio_start: "/dlio/start"
+    dlio_stop: "/dlio/stop"
+    mola_runtime_param_set: "/mola_runtime_param_set"
+    set_gait: "/set_gait"
+  actions:
+    rosbag_record: "/rosbag_record"
+    map_generation: "/map_generation"
+  topics:
+    initial_pose: "/initialpose"
+    goal_pose: "/goal_pose"
+    robot_pose: "/robot_pose"
+
+navigation:
+  # Waypoint is considered reached when robot is within this distance (meters)
+  waypoint_tolerance_m: 0.5
+  # Maximum time to wait for a waypoint before giving up (seconds)
+  waypoint_timeout_s: 300.0
+
+initial_pose:
+  frame_id: "map"
+  position:
+    x: 7.7779
+    y: -17.2161
+    z: -3.0
+  orientation:
+    z: 0.2925
+    w: 0.9563
+  covariance: [
+    0.25, 0, 0, 0, 0, 0,
+    0, 0.25, 0, 0, 0, 0,
+    0, 0, 0.25, 0, 0, 0,
+    0, 0, 0, 0.1, 0, 0,
+    0, 0, 0, 0, 0.1, 0,
+    0, 0, 0, 0, 0, 0.1
+  ]

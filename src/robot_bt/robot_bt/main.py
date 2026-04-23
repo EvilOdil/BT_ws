@@ -1,16 +1,16 @@
-"""Entry point: initialises rclpy, spins the ROS2 node in a background thread,
-and runs the behavior tree tick loop on the main thread.
+"""Entry point: initialises rclpy, sets up the py_trees_ros BehaviourTree,
+and spins both the tree's introspection node and the ROS2 bridge in a
+MultiThreadedExecutor so tick callbacks and service futures share one event loop.
 """
 
 from __future__ import annotations
 
 import logging
-import signal
 import sys
-import threading
-import time
 from pathlib import Path
 
+import py_trees_ros
+import py_trees_ros.exceptions
 import rclpy
 from rclpy.executors import MultiThreadedExecutor
 
@@ -37,14 +37,6 @@ def main(config_path: str = "config/default.yaml") -> None:
     rclpy.init()
     ros2_bridge = ROS2Bridge(config)
 
-    executor = MultiThreadedExecutor()
-    executor.add_node(ros2_bridge)
-
-    # Spin rclpy in a daemon thread — processes service responses and subscriptions
-    spin_thread = threading.Thread(target=executor.spin, daemon=True, name="rclpy-spin")
-    spin_thread.start()
-    logger.info("rclpy spinning (MultiThreadedExecutor)")
-
     # ── Database ─────────────────────────────────────────────────────────
     db_session_factory = create_db_session(config["database"])
     logger.info("Database connected")
@@ -58,34 +50,58 @@ def main(config_path: str = "config/default.yaml") -> None:
 
     # ── Behavior tree ────────────────────────────────────────────────────
     tree = create_tree(ros2_bridge, mqtt_client, db_session_factory, config)
-    tree.setup()
-    logger.info("Behavior tree ready")
-
-    # ── Shutdown handling ────────────────────────────────────────────────
-    _shutdown = threading.Event()
-
-    def handle_signal(sig, frame):
-        logger.info("Signal %d received, shutting down...", sig)
-        _shutdown.set()
-
-    signal.signal(signal.SIGINT, handle_signal)
-    signal.signal(signal.SIGTERM, handle_signal)
-
-    # ── Tick loop ────────────────────────────────────────────────────────
-    tick_rate = config.get("tick_rate_s", 0.1)
-    logger.info("Starting tick loop (rate=%.2fs)", tick_rate)
 
     try:
-        while not _shutdown.is_set():
-            mqtt_client.drain_to_blackboard(blackboard)
-            tree.tick()
-            time.sleep(tick_rate)
+        # node_name sets the ROS namespace for snapshot stream services, which
+        # is how py_trees_ros_viewer discovers this tree instance.
+        tree.setup(node_name="robot_bt_tree", timeout=15.0)
+    except py_trees_ros.exceptions.TimedOutError as e:
+        logger.error("Failed to setup tree: %s", e)
+        tree.shutdown()
+        mqtt_client.stop()
+        ros2_bridge.destroy_node()
+        rclpy.try_shutdown()
+        sys.exit(1)
+    except KeyboardInterrupt:
+        logger.info("Tree setup interrupted")
+        tree.shutdown()
+        mqtt_client.stop()
+        ros2_bridge.destroy_node()
+        rclpy.try_shutdown()
+        sys.exit(1)
+
+    if not ros2_bridge.wait_for_services(timeout_sec=5.0):
+        logger.warning("One or more ROS2 services not yet available — continuing anyway")
+
+    from robot_bt.tree.visualize import attach_live_printer
+    attach_live_printer(tree)
+    logger.info("Behavior tree ready")
+
+    # Drain MQTT into blackboard before every tick (replaces the old pre-tick call
+    # that was interleaved with time.sleep in the manual loop).
+    tree.add_pre_tick_handler(lambda t: mqtt_client.drain_to_blackboard(blackboard))
+
+    # ── Executor ─────────────────────────────────────────────────────────
+    # Both nodes must share one executor so service response callbacks and the
+    # tick timer callback are dispatched in the same thread pool — no races.
+    executor = MultiThreadedExecutor()
+    executor.add_node(tree.node)   # tree's introspection node (snapshot streams)
+    executor.add_node(ros2_bridge) # service clients, publishers, pose subscriber
+
+    tick_rate = config.get("tick_rate_s", 0.1)
+    logger.info("Starting tick loop (rate=%.2fs)", tick_rate)
+    tree.tick_tock(period_ms=tick_rate * 1000.0)
+
+    try:
+        executor.spin()
+    except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
+        pass
     finally:
         logger.info("Cleaning up...")
+        tree.shutdown()
         mqtt_client.stop()
-        executor.shutdown()
         ros2_bridge.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
         logger.info("=== Robot BT stopped ===")
 
 

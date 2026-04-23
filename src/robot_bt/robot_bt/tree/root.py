@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 import py_trees
+import py_trees_ros.trees
 
 from robot_bt.comms.mqtt_client import MQTTClient
 from robot_bt.comms.ros2_bridge import ROS2Bridge
@@ -24,7 +25,7 @@ def create_tree(
     mqtt_client: MQTTClient,
     db_session_factory: Any,
     config: dict,
-) -> py_trees.trees.BehaviourTree:
+) -> py_trees_ros.trees.BehaviourTree:
     """Build and return the complete behavior tree.
 
     Args:
@@ -51,7 +52,7 @@ def create_tree(
 
     root.add_children([mapping, navigation, idle])
 
-    tree = py_trees.trees.BehaviourTree(root=root)
+    tree = py_trees_ros.trees.BehaviourTree(root=root, unicode_tree_debug=True)
     return tree
 
 

@@ -19,11 +19,11 @@ flowchart LR
         direction TB
         MQTTC[MQTTClient<br/>paho bg thread]
         Queue[[cmd_queue]]
-        Main[Main tick loop<br/>tick_rate_s = 0.1]
         BB[(py_trees Blackboard)]
-        Tree[Behavior Tree]
-        Bridge[ROS2Bridge<br/>rclpy Node]
-        Exec[MultiThreadedExecutor<br/>spin thread]
+        Tree[Behavior Tree<br/>py_trees_ros.trees.BehaviourTree]
+        Bridge[ROS2Bridge<br/>rclpy Node: robot_bt]
+        TreeNode[Tree ROS Node<br/>robot_bt_tree]
+        Exec[MultiThreadedExecutor<br/>spins robot_bt + robot_bt_tree]
     end
 
     ZenohBT[zenoh-bridge-ros2dds<br/>BT side]
@@ -37,12 +37,14 @@ flowchart LR
         Pose[/robot_pose/]
     end
 
+    Viewer[py_trees_ros_viewer]
+
     Operator -- cmd/# JSON --> Broker
     Broker -- subscribe robot/ID/cmd/# --> MQTTC
     MQTTC -- validate + enqueue --> Queue
-    Queue -- drain_to_blackboard --> BB
-    Main -- reads --> BB
-    Main -- tick --> Tree
+    Queue -- pre_tick_handler drain --> BB
+    Exec -- tick_tock timer --> Tree
+    Tree -- reads --> BB
     Tree -- calls --> Bridge
     Bridge <-- DDS --> ZenohBT
     ZenohBT <-- TCP 7447 --> ZenohBE
@@ -53,6 +55,9 @@ flowchart LR
     ZenohBE -- /robot_pose --> ZenohBT
     ZenohBT -- subscription --> Bridge
     Exec -. spins .- Bridge
+    Exec -. spins .- TreeNode
+    Tree -- snapshot stream --> TreeNode
+    TreeNode -- snapshot_streams/open|close --> Viewer
     Tree -- publish_status --> MQTTC
     Tree -- log_event / update --> DB
     MQTTC -- status/# JSON --> Broker
@@ -63,30 +68,37 @@ flowchart LR
 
 ## 2. Process model
 
-`main.py` wires three concurrent execution contexts, all sharing the
-blackboard and database session factory.
+`main.py` runs a single `MultiThreadedExecutor` that handles all concurrent
+activity. The tick fires as a ROS timer callback registered on `tree.node`,
+so service response callbacks and tick callbacks share the same thread pool.
 
 ```mermaid
 flowchart TB
     subgraph P[robot-bt process]
         direction LR
-        T1[Main thread<br/>tick loop]
-        T2[rclpy spin thread<br/>MultiThreadedExecutor]
-        T3[paho-mqtt loop thread]
+        T1[MultiThreadedExecutor<br/>main thread — executor.spin]
+        T2[paho-mqtt loop thread]
     end
 
-    T3 -- queue.put --> T1
-    T1 -- drain --> BB[(Blackboard)]
-    T1 -- tick --> BT[Behavior Tree]
-    BT -- call_async / publish --> T2
-    T2 -- future.done<br/>pose callback --> BT
-    BT -- publish_status --> T3
+    T2 -- queue.put --> Q[[cmd_queue]]
+    Q -- pre_tick_handler --> BB[(Blackboard)]
+    T1 -- tick_tock timer fires --> BT[Behavior Tree]
+    BT -- reads/writes --> BB
+    BT -- call_async / publish --> Bridge[ROS2Bridge node]
+    Bridge -- future resolved --> BT
+    Bridge -- pose callback --> BT
+    BT -- publish_status --> T2
     BT -- SQLAlchemy session --> DB[(PostgreSQL)]
+    T1 -. spins snapshot services .- TreeNode[robot_bt_tree node]
 ```
 
-Key invariant: **all blackboard writes from MQTT happen on the main thread**
-via `drain_to_blackboard` just before `tree.tick()` — the paho callback only
-enqueues dicts, never touches py_trees directly.
+Key invariants:
+- **Tick and service callbacks share one executor** — no race between
+  `future.done()` polling and future resolution
+- **All blackboard writes from MQTT happen via `pre_tick_handler`** — the
+  paho callback only enqueues dicts; it never touches py_trees directly
+- **`robot_bt_tree` node exposes snapshot stream services** — this is what
+  the py_trees_ros_viewer discovers and connects to
 
 ---
 
@@ -143,7 +155,7 @@ flowchart TB
 ```
 
 Selector `memory=False` → each tick re-evaluates from the left, so
-mapping wins over navigation when both flags are set and the idle node
+mapping wins over navigation when both flags are set, and the idle node
 keeps the tree RUNNING whenever neither subtree is active.
 
 ---
@@ -157,7 +169,7 @@ sequenceDiagram
     participant B as MQTT Broker
     participant M as MQTTClient
     participant Q as cmd_queue
-    participant T as Tick loop
+    participant T as Tick (timer cb)
     participant R as ROS2Bridge
     participant BE as Backend (via Zenoh)
     participant DB as PostgreSQL
@@ -165,13 +177,13 @@ sequenceDiagram
     Op->>B: pub robot/01/cmd/mission/launch {mission_id}
     B->>M: on_message
     M->>Q: put {mission/requested, mission/id}
-    T->>Q: drain_to_blackboard
+    T->>Q: pre_tick_handler drain_to_blackboard
     T->>T: tree.tick()
     T->>DB: SELECT waypoints WHERE mission_id=...
     DB-->>T: [wp1, wp2, wp3]
     T->>R: start_mola_slam() → call_async
     R->>BE: /mola_runtime_param_set (active:true)
-    BE-->>R: success
+    BE-->>R: success (future resolved in same executor)
     T->>R: publish_initial_pose()
     R->>BE: /initialpose (PoseWithCovarianceStamped)
     T->>DB: log_event mola_started
@@ -222,7 +234,9 @@ history even if a subscriber misses a message.
 ## 6. Non-blocking service-call pattern
 
 Every leaf that calls a ROS2 service follows the same shape, which is
-what keeps the 10 Hz tick loop responsive:
+what keeps the tick loop responsive. Because ticks are timer callbacks
+in the same executor that processes service responses, a future dispatched
+in `initialise()` will be resolved before or during the next `update()` call.
 
 ```mermaid
 flowchart LR
@@ -235,4 +249,5 @@ flowchart LR
 
 Applies to `StartDlioSlam`, `StopDlioSlam`, `StartMolaSlam`,
 `StopMolaSlam`, and `SetGaitPattern`. `NavigateToWaypoint` uses the same
-pattern but polls `/robot_pose` distance instead of a service future.
+RUNNING/SUCCESS/FAILURE shape but polls `/robot_pose` distance instead of
+a service future.

@@ -8,6 +8,21 @@ Default `robot_id`: `robot_01` (configured in `config/default.yaml`)
 
 ---
 
+## ID Format Conventions
+
+### Mission IDs
+Format: `Mis[LOCATION][XXXX]`
+- `[LOCATION]` = 4-letter location code (e.g., ENTC, HALL, ROOM)
+- `[XXXX]` = 4-digit sequence number (0001-9999)
+- Examples: `MisENTC0001`, `MisHALL0042`, `MisROOM0003`
+
+### Waypoint IDs
+Format: `Way[FLOOR]XXX`
+- `[FLOOR]` = 2-digit floor number (e.g., 01, 02, 03)
+- `XXX` = 3-digit sequence number (001-999)
+- Examples: `Way01001`, `Way02015`, `Way03042`
+- Each waypoint ID is unique within its mission and maps to mission via foreign key
+
 ## Command Topics (Incoming)
 
 Commands are published to the broker and received by the MQTT client. Each command updates the behavior tree's blackboard and triggers the corresponding subtree.
@@ -107,14 +122,14 @@ mosquitto_pub -h localhost -t robot/robot_01/cmd/mapping/generate -m '{"session_
 
 **Description**: Start autonomous navigation for a mission.
 
-**Payload**: JSON object with mission ID
+**Payload**: JSON object with mission ID (format: `Mis[LOCATION][XXXX]`)
 ```json
-{"mission_id": "mission-uuid-or-name"}
+{"mission_id": "MisENTC0001"}
 ```
 
 **Blackboard Effect**:
 - `mission/requested` → `True`
-- `mission/id` → `"mission-uuid-or-name"`
+- `mission/id` → `"MisENTC0001"`
 - Triggers Navigation subtree to begin
 
 **Flow**:
@@ -123,14 +138,14 @@ mosquitto_pub -h localhost -t robot/robot_01/cmd/mapping/generate -m '{"session_
 3. Publishes initial pose
 4. Loops through each waypoint:
    - Sets gait pattern via `/set_gait` service
-   - Publishes goal pose to `/goal_pose`
+   - Publishes goal point (x, y, z only) to `/goal_point` as `geometry_msgs/msg/PointStamped`
    - Polls `/robot_pose` until waypoint reached or timeout
 5. Stops MOLA SLAM
 6. Reports mission complete
 
 **Example**:
 ```bash
-mosquitto_pub -h localhost -t robot/robot_01/cmd/mission/launch -m '{"mission_id": "test-mission-001"}'
+mosquitto_pub -h localhost -t robot/robot_01/cmd/mission/launch -m '{"mission_id": "MisENTC0001"}'
 ```
 
 ---
@@ -191,7 +206,7 @@ Status messages are published by the tree after executing commands. Each status 
 **Payload**: JSON object
 ```json
 {
-  "mission_id": "test-mission-001",
+  "mission_id": "MisENTC0001",
   "status": "active",
   "waypoint_index": 0,
   "total_waypoints": 5,
@@ -221,8 +236,9 @@ Status messages are published by the tree after executing commands. Each status 
 **Payload**: JSON object
 ```json
 {
-  "mission_id": "test-mission-001",
+  "mission_id": "MisENTC0001",
   "waypoint_index": 3,
+  "waypoint_id": "Way03042",
   "label": "checkpoint_a",
   "status": "reached",
   "gait": 1,

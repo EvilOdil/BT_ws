@@ -27,10 +27,9 @@ class Base(DeclarativeBase):
 class Mission(Base):
     __tablename__ = "missions"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
     name: Mapped[str] = mapped_column(String(255))
+    location: Mapped[str] = mapped_column(String(32))
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="created")
     created_at: Mapped[datetime] = mapped_column(
@@ -43,7 +42,7 @@ class Mission(Base):
     )
 
     waypoints: Mapped[list[Waypoint]] = relationship(
-        back_populates="mission", order_by="Waypoint.sequence_order"
+        back_populates="mission", order_by="Waypoint.sequence_order", cascade="all, delete-orphan"
     )
 
 
@@ -54,21 +53,15 @@ class Waypoint(Base):
         CheckConstraint("gait BETWEEN 1 AND 4", name="valid_gait"),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    mission_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("missions.id", ondelete="CASCADE")
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    mission_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("missions.id", ondelete="CASCADE")
     )
     sequence_order: Mapped[int] = mapped_column(Integer)
     label: Mapped[str | None] = mapped_column(String(128), nullable=True)
     pos_x: Mapped[float] = mapped_column(Double)
     pos_y: Mapped[float] = mapped_column(Double)
     pos_z: Mapped[float] = mapped_column(Double, default=0.0)
-    ori_x: Mapped[float] = mapped_column(Double, default=0.0)
-    ori_y: Mapped[float] = mapped_column(Double, default=0.0)
-    ori_z: Mapped[float] = mapped_column(Double)
-    ori_w: Mapped[float] = mapped_column(Double)
     gait: Mapped[int] = mapped_column(Integer, default=1)
     frame_id: Mapped[str] = mapped_column(String(64), default="map")
     created_at: Mapped[datetime] = mapped_column(

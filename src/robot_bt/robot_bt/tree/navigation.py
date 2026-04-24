@@ -1,7 +1,7 @@
 """Autonomous navigation subtree behaviour nodes.
 
 Service calls use rclpy call_async() futures checked each tick.
-Goal pose is published directly to /goal_pose (topic publish, not action).
+Goal points (x, y, z only) are published to /goal_point (geometry_msgs/msg/PointStamped).
 Waypoint reach is detected by proximity to robot's current pose.
 """
 
@@ -239,16 +239,15 @@ class SetGaitPattern(py_trees.behaviour.Behaviour):
 
 
 class NavigateToWaypoint(py_trees.behaviour.Behaviour):
-    """Publish goal pose to /goal_pose and poll robot pose for proximity.
+    """Publish goal point to /goal_point and poll robot pose for proximity.
 
-    Publishes once on initialise() — equivalent to:
-      ros2 topic pub /goal_pose geometry_msgs/msg/PoseStamped "{
+    Publishes once on initialise() to /goal_point topic as geometry_msgs/msg/PointStamped:
+      ros2 topic pub /goal_point geometry_msgs/msg/PointStamped "{
         header: {stamp: {sec: 0, nanosec: 0}, frame_id: 'map'},
-        pose: {position: {x: 2.0, y: 1.5, z: 0.0},
-               orientation: {x: 0.0, y: 0.0, z: 0.0, w: 1.0}}
+        point: {x: 2.0, y: 1.5, z: 0.0}
       }" -1
 
-    Values are loaded from the database for the current mission/waypoint.
+    Values are loaded from the database for the current mission/waypoint (x, y, z only).
     """
 
     def __init__(
@@ -271,23 +270,16 @@ class NavigateToWaypoint(py_trees.behaviour.Behaviour):
         self.bb.register_key(key="mission/abort_requested", access=py_trees.common.Access.READ)
 
     def initialise(self) -> None:
-        """Publish the goal pose once (fire-and-forget, like ros2 topic pub -1)."""
+        """Publish the goal point once (fire-and-forget, like ros2 topic pub -1)."""
         wp = self.bb.get("mission/current_waypoint")
-        pos = wp["position"]
-        ori = wp["orientation"]
-
-        self._target = (pos["x"], pos["y"], pos["z"])
+        self._target = (wp["x"], wp["y"], wp["z"])
         self._start_time = time.monotonic()
 
-        self._bridge.publish_goal_pose(
+        self._bridge.publish_goal_point(
             frame_id=wp.get("frame_id", "map"),
-            pos_x=pos["x"],
-            pos_y=pos["y"],
-            pos_z=pos["z"],
-            ori_x=ori.get("x", 0.0),
-            ori_y=ori.get("y", 0.0),
-            ori_z=ori.get("z", 0.0),
-            ori_w=ori.get("w", 1.0),
+            x=wp["x"],
+            y=wp["y"],
+            z=wp["z"],
         )
 
     def update(self) -> py_trees.common.Status:
@@ -343,6 +335,7 @@ class ReportWaypointDone(py_trees.behaviour.Behaviour):
         self._mqtt.publish_status("waypoint", WaypointStatus(
             mission_id=mission_id,
             waypoint_index=index,
+            waypoint_id=wp.get("id"),
             label=wp.get("label"),
             status="reached",
             gait=wp.get("gait", 1),
@@ -357,10 +350,10 @@ class ReportWaypointDone(py_trees.behaviour.Behaviour):
         session = self._db_factory()
         log_event(session, source="bt_node", event_type="waypoint_reached",
                   status="success", node_name=self.name, mission_id=mission_id,
-                  payload={"waypoint_index": index, "label": wp.get("label"), "gait": wp.get("gait")})
+                  payload={"waypoint_id": wp.get("id"), "waypoint_index": index, "label": wp.get("label"), "gait": wp.get("gait")})
         session.close()
 
-        logger.info("Waypoint %d/%d reached", index, total)
+        logger.info("Waypoint %d/%d (%s) reached", index, total, wp.get("id"))
         return py_trees.common.Status.SUCCESS
 
 

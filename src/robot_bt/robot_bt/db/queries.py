@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import logging
-import uuid
 from datetime import datetime, timezone
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
@@ -15,31 +15,32 @@ logger = logging.getLogger(__name__)
 
 
 def get_mission_waypoints(session: Session, mission_id: str) -> list[dict]:
-    """Fetch ordered waypoints for a mission, returned as dicts for the blackboard."""
-    mission = session.get(Mission, uuid.UUID(mission_id))
+    """Fetch ordered waypoints for a mission, returned as dicts for the blackboard.
+
+    Waypoints contain only x, y, z positions (no orientation) and map to ROS2
+    geometry_msgs/msg/PointStamped published to /goal_point topic.
+    """
+    mission = session.get(Mission, mission_id)
     if mission is None:
         logger.error("Mission %s not found", mission_id)
         return []
 
     waypoints = (
         session.query(Waypoint)
-        .filter(Waypoint.mission_id == mission.id)
+        .filter(Waypoint.mission_id == mission_id)
         .order_by(Waypoint.sequence_order)
         .all()
     )
 
     return [
         {
+            "id": wp.id,
             "index": wp.sequence_order,
             "label": wp.label,
             "frame_id": wp.frame_id,
-            "position": {"x": wp.pos_x, "y": wp.pos_y, "z": wp.pos_z},
-            "orientation": {
-                "x": wp.ori_x,
-                "y": wp.ori_y,
-                "z": wp.ori_z,
-                "w": wp.ori_w,
-            },
+            "x": wp.pos_x,
+            "y": wp.pos_y,
+            "z": wp.pos_z,
             "gait": wp.gait,
         }
         for wp in waypoints
@@ -48,7 +49,7 @@ def get_mission_waypoints(session: Session, mission_id: str) -> list[dict]:
 
 def update_mission_status(session: Session, mission_id: str, status: str) -> None:
     """Update a mission's status."""
-    mission = session.get(Mission, uuid.UUID(mission_id))
+    mission = session.get(Mission, mission_id)
     if mission:
         mission.status = status
         mission.updated_at = datetime.now(timezone.utc)
@@ -71,7 +72,7 @@ def log_event(
         event_type=event_type,
         status=status,
         node_name=node_name,
-        mission_id=uuid.UUID(mission_id) if mission_id else None,
+        mission_id=mission_id,
         payload=payload,
         timestamp=datetime.now(timezone.utc),
     )

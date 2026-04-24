@@ -74,6 +74,7 @@ class WaypointStatus(BaseModel):
     """Payload for robot/{id}/status/waypoint."""
     mission_id: str
     waypoint_index: int
+    waypoint_id: str | None = None
     label: str | None = None
     status: str  # navigating | reached | failed
     gait: int = 1

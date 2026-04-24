@@ -176,13 +176,13 @@ sequenceDiagram
     participant BE as Backend (via Zenoh)
     participant DB as PostgreSQL
 
-    Op->>B: pub robot/01/cmd/mission/launch {mission_id}
+    Op->>B: pub robot/01/cmd/mission/launch {mission_id: "MisENTC0001"}
     B->>M: on_message
     M->>Q: put {mission/requested, mission/id}
     T->>Q: pre_tick_handler drain_to_blackboard
     T->>T: tree.tick()
     T->>DB: SELECT waypoints WHERE mission_id=...
-    DB-->>T: [wp1, wp2, wp3]
+    DB-->>T: [wp1(Way01001), wp2(Way01002), wp3(Way01003)]
     T->>R: start_mola_slam() → call_async
     R->>BE: /mola_runtime_param_set (active:true)
     BE-->>R: success (future resolved in same executor)
@@ -192,14 +192,14 @@ sequenceDiagram
     T->>M: publish_status mission=active
     M->>B: robot/01/status/mission
 
-    loop each waypoint
+    loop each waypoint (x, y, z positions only)
         T->>R: set_gait(gait) → call_async
         R->>BE: /set_gait AddTwoInts{a=gait,b=0}
-        T->>R: publish_goal_pose(x,y,z,...)
-        R->>BE: /goal_pose PoseStamped
+        T->>R: publish_goal_point(x,y,z)
+        R->>BE: /goal_point PointStamped
         BE-->>R: /robot_pose stream
         Note over T,R: tick polls distance_to() until ≤ tolerance_m<br/>or waypoint_timeout_s
-        T->>M: publish_status waypoint=reached
+        T->>M: publish_status waypoint=reached (with waypoint_id)
         T->>DB: log_event waypoint_reached
     end
 

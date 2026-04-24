@@ -18,7 +18,7 @@ from rclpy.action import ActionClient
 from rclpy.node import Node
 
 from example_interfaces.srv import AddTwoInts
-from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
+from geometry_msgs.msg import PointStamped, PoseStamped, PoseWithCovarianceStamped
 from mola_msgs.srv import MolaRuntimeParamSet
 from std_srvs.srv import SetBool
 
@@ -57,6 +57,11 @@ class ROS2Bridge(Node):
         self.initial_pose_pub = self.create_publisher(
             PoseWithCovarianceStamped,
             topics.get("initial_pose", "/initialpose"),
+            10,
+        )
+        self.goal_point_pub = self.create_publisher(
+            PointStamped,
+            topics.get("goal_point", "/goal_point"),
             10,
         )
         self.goal_pose_pub = self.create_publisher(
@@ -172,6 +177,31 @@ class ROS2Bridge(Node):
 
         self.initial_pose_pub.publish(msg)
         logger.info("Published initial pose to /initialpose")
+
+    def publish_goal_point(
+        self,
+        *,
+        frame_id: str = "map",
+        x: float = 0.0,
+        y: float = 0.0,
+        z: float = 0.0,
+    ) -> None:
+        """Publish PointStamped to /goal_point with only position (x, y, z).
+
+        Equivalent to:
+          ros2 topic pub /goal_point geometry_msgs/msg/PointStamped \\
+            "{header: {stamp: {sec: 0, nanosec: 0}, frame_id: 'map'},
+              point: {x: 2.0, y: 1.5, z: 0.0}}" -1
+        """
+        msg = PointStamped()
+        msg.header.frame_id = frame_id
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.point.x = x
+        msg.point.y = y
+        msg.point.z = z
+
+        self.goal_point_pub.publish(msg)
+        logger.info("Published goal point: (%.3f, %.3f, %.3f) frame=%s", x, y, z, frame_id)
 
     def publish_goal_pose(
         self,

@@ -337,6 +337,8 @@ class ReportWaypointDone(py_trees.behaviour.Behaviour):
             waypoint_index=index,
             waypoint_id=wp.get("id"),
             label=wp.get("label"),
+            waypoint_type=wp.get("type", "terrain"),
+            inspection=wp.get("inspection"),
             status="reached",
             gait=wp.get("gait", 1),
         ))
@@ -350,10 +352,17 @@ class ReportWaypointDone(py_trees.behaviour.Behaviour):
         session = self._db_factory()
         log_event(session, source="bt_node", event_type="waypoint_reached",
                   status="success", node_name=self.name, mission_id=mission_id,
-                  payload={"waypoint_id": wp.get("id"), "waypoint_index": index, "label": wp.get("label"), "gait": wp.get("gait")})
+                  payload={
+                      "waypoint_id": wp.get("id"),
+                      "waypoint_index": index,
+                      "label": wp.get("label"),
+                      "waypoint_type": wp.get("type", "terrain"),
+                      "inspection": wp.get("inspection"),
+                      "gait": wp.get("gait")
+                  })
         session.close()
 
-        logger.info("Waypoint %d/%d (%s) reached", index, total, wp.get("id"))
+        logger.info("Waypoint %d/%d (%s, type=%s) reached", index, total, wp.get("id"), wp.get("type", "terrain"))
         return py_trees.common.Status.SUCCESS
 
 

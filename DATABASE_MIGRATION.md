@@ -22,7 +22,15 @@ This document describes the waypoint management system updates that require data
    - Positions published to `/goal_point` as `geometry_msgs/msg/PointStamped`
    - No orientation data is used for navigation
 
-4. **Mission Location Field**: Added `location` column to store location code separately
+4. **Waypoint Type**: Added `waypoint_type` column (asset | terrain)
+   - `asset` — Points of interest that need inspection/verification
+   - `terrain` — Navigation waypoints without specific inspection tasks
+
+5. **Inspection Field**: Added `inspection` column (string, nullable)
+   - Examples: "fire_extinguisher", "gauge", "door", "sensor_mount", etc.
+   - Used to specify what should be inspected at asset-type waypoints
+
+6. **Mission Location Field**: Added `location` column to store location code separately
 
 ## Migration Steps
 
@@ -95,6 +103,14 @@ ALTER TABLE waypoints DROP COLUMN ori_y;
 ALTER TABLE waypoints DROP COLUMN ori_z;
 ALTER TABLE waypoints DROP COLUMN ori_w;
 
+-- Add new waypoint type and inspection columns
+ALTER TABLE waypoints ADD COLUMN waypoint_type VARCHAR(16) DEFAULT 'terrain';
+ALTER TABLE waypoints ADD COLUMN inspection VARCHAR(128);
+
+-- Add constraints for waypoint_type
+ALTER TABLE waypoints ADD CONSTRAINT valid_waypoint_type 
+  CHECK (waypoint_type IN ('asset', 'terrain'));
+
 -- Add unique constraint for (mission_id, sequence_order) if not exists
 ALTER TABLE waypoints ADD CONSTRAINT waypoints_mission_id_sequence_order_key 
   UNIQUE (mission_id, sequence_order);
@@ -105,15 +121,15 @@ ALTER TABLE waypoints ADD CONSTRAINT waypoints_mission_id_sequence_order_key
 ```sql
 -- Example: Create a mission for ENTC location
 INSERT INTO missions (id, name, location, description, status)
-VALUES ('MisENTC0001', 'ENTC Mapping Run', 'ENTC', 'Initial mapping of ENTC floor', 'created');
+VALUES ('MisENTC0001', 'ENTC Inspection Run', 'ENTC', 'Asset inspection and mapping', 'created');
 
--- Example: Add waypoints to mission
-INSERT INTO waypoints (id, mission_id, sequence_order, label, pos_x, pos_y, pos_z, gait, frame_id)
+-- Example: Add waypoints to mission (with type and inspection fields)
+INSERT INTO waypoints (id, mission_id, sequence_order, label, pos_x, pos_y, pos_z, gait, waypoint_type, inspection, frame_id)
 VALUES
-  ('Way01001', 'MisENTC0001', 0, 'Start Point', 0.0, 0.0, 0.0, 1, 'map'),
-  ('Way01002', 'MisENTC0001', 1, 'Checkpoint A', 5.0, 2.5, 0.0, 1, 'map'),
-  ('Way01003', 'MisENTC0001', 2, 'Checkpoint B', 10.0, 5.0, 0.0, 2, 'map'),
-  ('Way01004', 'MisENTC0001', 3, 'End Point', 12.0, 0.0, 0.0, 1, 'map');
+  ('Way01001', 'MisENTC0001', 0, 'Start Point', 0.0, 0.0, 0.0, 1, 'terrain', NULL, 'map'),
+  ('Way01002', 'MisENTC0001', 1, 'Fire Extinguisher A', 5.0, 2.5, 0.0, 1, 'asset', 'fire_extinguisher', 'map'),
+  ('Way01003', 'MisENTC0001', 2, 'Pressure Gauge', 10.0, 5.0, 0.0, 2, 'asset', 'gauge', 'map'),
+  ('Way01004', 'MisENTC0001', 3, 'Door Sensor', 12.0, 0.0, 0.0, 1, 'asset', 'door', 'map');
 ```
 
 ### Step 4: Manual Location Mapping

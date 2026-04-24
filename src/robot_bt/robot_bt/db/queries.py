@@ -42,6 +42,8 @@ def get_mission_waypoints(session: Session, mission_id: str) -> list[dict]:
             "y": wp.pos_y,
             "z": wp.pos_z,
             "gait": wp.gait,
+            "type": wp.waypoint_type,
+            "inspection": wp.inspection,
         }
         for wp in waypoints
     ]

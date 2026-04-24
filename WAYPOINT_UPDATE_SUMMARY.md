@@ -19,6 +19,8 @@ The waypoint management system has been completely refactored to use semantic ID
 - **Old**: `mission_id` as UUID
 - **New**: `mission_id` as VARCHAR(32)
 - **Removed**: `ori_x`, `ori_y`, `ori_z`, `ori_w` columns (orientation)
+- **Added**: `waypoint_type` VARCHAR(16) — 'asset' or 'terrain'
+- **Added**: `inspection` VARCHAR(128) — Inspection task description
 
 See `DATABASE_MIGRATION.md` for detailed migration steps.
 
@@ -38,6 +40,8 @@ See `DATABASE_MIGRATION.md` for detailed migration steps.
 - mission_id: Mapped[uuid.UUID]            # OLD
 + mission_id: Mapped[str] (VARCHAR(32))    # NEW
 - ori_x, ori_y, ori_z, ori_w columns       # REMOVED
++ waypoint_type: Mapped[str] (VARCHAR(16)) # NEW ('asset' | 'terrain')
++ inspection: Mapped[str | None] (VARCHAR(128))  # NEW (optional)
 ```
 
 #### Database Queries (`robot_bt/db/queries.py`)
@@ -45,15 +49,16 @@ See `DATABASE_MIGRATION.md` for detailed migration steps.
 ```python
 # get_mission_waypoints() now returns:
 {
-    "id": "Way01042",          # NEW: waypoint ID
+    "id": "Way01042",          # waypoint ID
     "index": 0,                # sequence order
     "label": "checkpoint_a",
     "frame_id": "map",
-    "x": 5.25,                 # CHANGED: direct position (no position dict)
+    "x": 5.25,                 # direct position (no position dict)
     "y": 3.50,
     "z": 0.0,
-    "gait": 1
-    # REMOVED: "orientation" dict
+    "gait": 1,
+    "type": "asset",           # NEW: waypoint type
+    "inspection": "fire_extinguisher"  # NEW: inspection task
 }
 
 # Removed uuid.UUID conversions — all mission_ids are strings now
@@ -93,12 +98,14 @@ bridge.publish_goal_point(
 
 **ReportWaypointDone class**:
 ```python
-# NEW: Include waypoint_id in status
+# Include full waypoint details in status
 WaypointStatus(
     mission_id=mission_id,
     waypoint_index=index,
-    + waypoint_id=wp.get("id"),  # NEW
+    waypoint_id=wp.get("id"),
     label=wp.get("label"),
+    + waypoint_type=wp.get("type", "terrain"),    # NEW
+    + inspection=wp.get("inspection"),            # NEW
     status="reached",
     gait=wp.get("gait", 1),
 )
@@ -110,8 +117,10 @@ WaypointStatus(
 class WaypointStatus(BaseModel):
     mission_id: str
     waypoint_index: int
-    + waypoint_id: str | None = None      # NEW
+    waypoint_id: str | None = None
     label: str | None = None
+    + waypoint_type: str = "terrain"      # NEW ('asset' | 'terrain')
+    + inspection: str | None = None       # NEW (optional)
     status: str
     gait: int = 1
     timestamp: datetime
@@ -210,12 +219,13 @@ class WaypointStatus(BaseModel):
 **SQL**:
 ```sql
 INSERT INTO missions (id, name, location, description, status)
-VALUES ('MisENTC0001', 'Main Hall', 'ENTC', 'Main hall mapping', 'created');
+VALUES ('MisENTC0001', 'Main Hall Inspection', 'ENTC', 'Asset inspection run', 'created');
 
-INSERT INTO waypoints (id, mission_id, sequence_order, pos_x, pos_y, pos_z, gait)
+INSERT INTO waypoints (id, mission_id, sequence_order, pos_x, pos_y, pos_z, gait, waypoint_type, inspection)
 VALUES
-  ('Way01001', 'MisENTC0001', 0, 0.0, 0.0, 0.0, 1),
-  ('Way01002', 'MisENTC0001', 1, 5.0, 2.5, 0.0, 1);
+  ('Way01001', 'MisENTC0001', 0, 0.0, 0.0, 0.0, 1, 'terrain', NULL),
+  ('Way01002', 'MisENTC0001', 1, 5.0, 2.5, 0.0, 1, 'asset', 'fire_extinguisher'),
+  ('Way01003', 'MisENTC0001', 2, 10.0, 5.0, 0.0, 2, 'asset', 'gauge');
 ```
 
 **Python ORM**:
@@ -226,20 +236,36 @@ from robot_bt.db.session import SessionLocal
 db = SessionLocal()
 mission = Mission(
     id='MisENTC0001',
-    name='Main Hall',
+    name='Main Hall Inspection',
     location='ENTC',
     status='created'
 )
 db.add(mission)
 
-waypoint = Waypoint(
+# Terrain waypoint
+wp1 = Waypoint(
     id='Way01001',
     mission_id='MisENTC0001',
     sequence_order=0,
     pos_x=0.0, pos_y=0.0, pos_z=0.0,
-    gait=1
+    gait=1,
+    waypoint_type='terrain',
+    inspection=None
 )
-db.add(waypoint)
+db.add(wp1)
+
+# Asset waypoint
+wp2 = Waypoint(
+    id='Way01002',
+    mission_id='MisENTC0001',
+    sequence_order=1,
+    pos_x=5.0, pos_y=2.5, pos_z=0.0,
+    gait=1,
+    waypoint_type='asset',
+    inspection='fire_extinguisher'
+)
+db.add(wp2)
+
 db.commit()
 ```
 
@@ -250,6 +276,9 @@ db.commit()
 3. **Database Efficiency**: String IDs are more searchable and reportable
 4. **ROS2 Alignment**: /goal_point as PointStamped is cleaner for point-based navigation
 5. **Clearer Waypoint Tracking**: Includes waypoint_id in all status messages
+6. **Asset Inspection Support**: Distinguish asset inspection waypoints from pure navigation
+7. **Task Identification**: Inspection field enables automated task routing and reporting
+8. **Flexible Waypoint Classification**: Support mixed terrain/asset missions
 
 ## Backward Compatibility
 

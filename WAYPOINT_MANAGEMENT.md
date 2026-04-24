@@ -62,6 +62,8 @@ Each waypoint is stored in the database with the following fields:
     "y": 3.50,                 # Position Y (meters)
     "z": 0.0,                  # Position Z (meters)
     "gait": 1,                 # Gait pattern (1-4)
+    "type": "asset",           # Waypoint type (asset | terrain)
+    "inspection": "fire_extinguisher",  # Inspection task (optional)
 }
 ```
 
@@ -95,6 +97,43 @@ The `gait` field (1-4) is passed to `/set_gait` service before navigating each w
 
 Each mission segment can specify different gaits for different waypoints.
 
+### Waypoint Type
+
+The `type` field classifies the waypoint's purpose:
+
+- `terrain` — Pure navigation waypoint (no inspection task)
+- `asset` — Point of interest requiring inspection/verification
+
+Used to determine robot behavior and follow-up actions at each waypoint.
+
+### Inspection Field
+
+The `inspection` field specifies what should be inspected at asset-type waypoints:
+
+**Common Values**:
+- `fire_extinguisher` — Fire safety equipment
+- `gauge` — Pressure or monitoring gauge
+- `door` — Door or access point
+- `sensor` — Sensor installation/check
+- `valve` — Valve inspection
+- `weld` — Weld inspection
+- `corrosion` — Corrosion check
+- `structural` — Structural inspection
+
+**Format**: Free-form string (up to 128 characters)
+
+**Usage**:
+- For `type=terrain` waypoints: `inspection` is NULL/optional
+- For `type=asset` waypoints: `inspection` specifies the task (recommended)
+
+Example mission mix:
+```
+Way01001: terrain, inspection=NULL      # Pure navigation
+Way01002: asset, inspection=gauge       # Inspect pressure gauge
+Way01003: asset, inspection=door        # Check door access
+Way01004: terrain, inspection=NULL      # Navigate to next area
+```
+
 ## Database Schema
 
 ### Missions Table
@@ -123,6 +162,8 @@ CREATE TABLE waypoints (
     pos_y DOUBLE PRECISION NOT NULL,               -- Y position (meters)
     pos_z DOUBLE PRECISION NOT NULL DEFAULT 0.0,   -- Z position (meters)
     gait INTEGER DEFAULT 1 CHECK (gait BETWEEN 1 AND 4),
+    waypoint_type VARCHAR(16) DEFAULT 'terrain' CHECK (waypoint_type IN ('asset', 'terrain')),
+    inspection VARCHAR(128),                       -- Inspection task (asset only)
     frame_id VARCHAR(64) DEFAULT 'map',
     created_at TIMESTAMP WITH TIME ZONE,
     
@@ -138,15 +179,15 @@ CREATE TABLE waypoints (
 ```sql
 -- Create a mission
 INSERT INTO missions (id, name, location, description, status)
-VALUES ('MisENTC0001', 'Main Hall Mapping', 'ENTC', 'Autonomous mapping of ENTC main hall', 'created');
+VALUES ('MisENTC0001', 'Main Hall Inspection', 'ENTC', 'Autonomous inspection run', 'created');
 
--- Add waypoints
-INSERT INTO waypoints (id, mission_id, sequence_order, label, pos_x, pos_y, pos_z, gait, frame_id)
+-- Add waypoints (mix of terrain and asset waypoints)
+INSERT INTO waypoints (id, mission_id, sequence_order, label, pos_x, pos_y, pos_z, gait, waypoint_type, inspection, frame_id)
 VALUES
-  ('Way01001', 'MisENTC0001', 0, 'Start', 0.0, 0.0, 0.0, 1, 'map'),
-  ('Way01002', 'MisENTC0001', 1, 'Checkpoint A', 5.0, 2.5, 0.0, 1, 'map'),
-  ('Way01003', 'MisENTC0001', 2, 'Checkpoint B', 10.0, 5.0, 0.0, 2, 'map'),
-  ('Way01004', 'MisENTC0001', 3, 'End', 12.0, 0.0, 0.0, 1, 'map');
+  ('Way01001', 'MisENTC0001', 0, 'Start Point', 0.0, 0.0, 0.0, 1, 'terrain', NULL, 'map'),
+  ('Way01002', 'MisENTC0001', 1, 'Fire Extinguisher', 5.0, 2.5, 0.0, 1, 'asset', 'fire_extinguisher', 'map'),
+  ('Way01003', 'MisENTC0001', 2, 'Pressure Gauge', 10.0, 5.0, 0.0, 2, 'asset', 'gauge', 'map'),
+  ('Way01004', 'MisENTC0001', 3, 'End Point', 12.0, 0.0, 0.0, 1, 'terrain', NULL, 'map');
 ```
 
 ### Method 2: Python ORM
@@ -160,34 +201,48 @@ db = SessionLocal()
 # Create mission
 mission = Mission(
     id='MisENTC0001',
-    name='Main Hall Mapping',
+    name='Main Hall Inspection',
     location='ENTC',
-    description='Autonomous mapping of ENTC main hall',
+    description='Autonomous inspection run',
     status='created'
 )
 db.add(mission)
 
-# Create waypoints
+# Create waypoints (terrain and asset mix)
 waypoints = [
     Waypoint(
         id='Way01001',
         mission_id='MisENTC0001',
         sequence_order=0,
-        label='Start',
+        label='Start Point',
         pos_x=0.0, pos_y=0.0, pos_z=0.0,
         gait=1,
+        waypoint_type='terrain',
+        inspection=None,
         frame_id='map'
     ),
     Waypoint(
         id='Way01002',
         mission_id='MisENTC0001',
         sequence_order=1,
-        label='Checkpoint A',
+        label='Fire Extinguisher',
         pos_x=5.0, pos_y=2.5, pos_z=0.0,
         gait=1,
+        waypoint_type='asset',
+        inspection='fire_extinguisher',
         frame_id='map'
     ),
-    # ... more waypoints
+    Waypoint(
+        id='Way01003',
+        mission_id='MisENTC0001',
+        sequence_order=2,
+        label='Pressure Gauge',
+        pos_x=10.0, pos_y=5.0, pos_z=0.0,
+        gait=2,
+        waypoint_type='asset',
+        inspection='gauge',
+        frame_id='map'
+    ),
 ]
 
 for wp in waypoints:
@@ -237,7 +292,9 @@ Each waypoint completion publishes:
   "mission_id": "MisENTC0001",
   "waypoint_index": 1,
   "waypoint_id": "Way01002",
-  "label": "Checkpoint A",
+  "label": "Fire Extinguisher",
+  "waypoint_type": "asset",
+  "inspection": "fire_extinguisher",
   "status": "reached",
   "gait": 1,
   "timestamp": "2026-04-24T12:30:45.123456+00:00"
@@ -245,6 +302,12 @@ Each waypoint completion publishes:
 ```
 
 Topic: `robot/{robot_id}/status/waypoint`
+
+The `waypoint_type` and `inspection` fields allow downstream systems to:
+- Identify asset inspection points automatically
+- Trigger secondary actions (e.g., image capture, sensor reading)
+- Generate inspection reports by type
+- Log task completion for auditing
 
 ## Configuration
 
@@ -284,19 +347,33 @@ initial_pose:
    - Plan waypoints for robot's autonomous capabilities
    - Use `z=0.0` for flat ground navigation
    - Test waypoint distances with actual platform
+   - Place asset waypoints within robot's sensor range
 
-3. **Gait Selection**:
+3. **Waypoint Type Selection**:
+   - Use `terrain` for pure navigation waypoints (connecting assets)
+   - Use `asset` for waypoints requiring inspection/action
+   - Clear distinction helps automate inspection workflows
+
+4. **Inspection Field**:
+   - Keep inspection values consistent across missions
+   - Use standardized names (see Common Values list)
+   - Leave NULL for terrain waypoints
+   - Document custom inspection types in mission description
+
+5. **Gait Selection**:
    - Use gait=1 for normal speed navigation
-   - Use gait=2 in tight spaces requiring precision
+   - Use gait=2 in tight spaces or near assets (precision)
    - Use gait=3 for open areas allowing higher speed
    - Use gait=4 for special terrain/conditions
+   - Consider slower gait (2) when approaching asset waypoints
 
-4. **Labels**:
-   - Use descriptive labels (e.g., "Checkpoint A", "Door 301")
+6. **Labels**:
+   - Use descriptive labels (e.g., "Fire Extinguisher #1", "Gauge Room 201")
+   - Include asset type in label for clarity
    - Include landmarks or reference points
    - Helps in logs and debugging
 
-5. **Frame References**:
+7. **Frame References**:
    - Always use `frame_id="map"` for absolute coordinates
    - Ensure coordinates match your SLAM/mapping system
 

@@ -76,6 +76,8 @@ class WaypointStatus(BaseModel):
     waypoint_index: int
     waypoint_id: str | None = None
     label: str | None = None
+    waypoint_type: str = "terrain"  # asset | terrain
+    inspection: str | None = None
     status: str  # navigating | reached | failed
     gait: int = 1
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

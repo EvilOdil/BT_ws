@@ -51,6 +51,7 @@ class Waypoint(Base):
     __table_args__ = (
         UniqueConstraint("mission_id", "sequence_order"),
         CheckConstraint("gait BETWEEN 1 AND 4", name="valid_gait"),
+        CheckConstraint("waypoint_type IN ('asset', 'terrain')", name="valid_waypoint_type"),
     )
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -63,6 +64,8 @@ class Waypoint(Base):
     pos_y: Mapped[float] = mapped_column(Double)
     pos_z: Mapped[float] = mapped_column(Double, default=0.0)
     gait: Mapped[int] = mapped_column(Integer, default=1)
+    waypoint_type: Mapped[str] = mapped_column(String(16), default="terrain")
+    inspection: Mapped[str | None] = mapped_column(String(128), nullable=True)
     frame_id: Mapped[str] = mapped_column(String(64), default="map")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)

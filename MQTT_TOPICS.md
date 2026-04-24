@@ -239,7 +239,9 @@ Status messages are published by the tree after executing commands. Each status 
   "mission_id": "MisENTC0001",
   "waypoint_index": 3,
   "waypoint_id": "Way03042",
-  "label": "checkpoint_a",
+  "label": "Fire Extinguisher #2",
+  "waypoint_type": "asset",
+  "inspection": "fire_extinguisher",
   "status": "reached",
   "gait": 1,
   "timestamp": "2026-04-24T12:00:15+00:00"

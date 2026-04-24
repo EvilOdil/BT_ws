@@ -1,10 +1,14 @@
 """Root behavior tree assembly.
 
 Tree structure:
-  [Root Selector (memory=False)]
+  [Root Selector (memory=True)]
   ├── [Mapping Sequence]
   ├── [Navigation Sequence]
   └── Idle (Running)
+
+With memory=True: once a subtree is RUNNING, the selector stays on that subtree
+until it completes. This prevents interrupting an active mapping or navigation
+when a new command arrives.
 """
 
 from __future__ import annotations
@@ -37,7 +41,7 @@ def create_tree(
     Returns:
         A configured BehaviourTree ready for setup() and ticking.
     """
-    root = py_trees.composites.Selector("Root", memory=False)
+    root = py_trees.composites.Selector("Root", memory=True)
 
     # Mapping subtree — activated when mapping/requested is set via MQTT
     mapping = create_mapping_subtree(ros2_bridge, mqtt_client, db_session_factory)
@@ -65,6 +69,7 @@ def setup_blackboard() -> py_trees.blackboard.Client:
         "mapping/requested",
         "mapping/end_requested",
         "mapping/generate_requested",
+        "mapping/abort_requested",
     ]:
         bb.register_key(key=key, access=py_trees.common.Access.WRITE)
         bb.set(key, False)

@@ -22,6 +22,7 @@ from pydantic import BaseModel
 from robot_bt.db.queries import log_event
 from robot_bt.schemas.mqtt_messages import (
     EStopCmd,
+    MappingAbortCmd,
     MappingEndCmd,
     MappingGenerateCmd,
     MappingStartCmd,
@@ -40,6 +41,10 @@ COMMAND_HANDLERS: dict[str, tuple[type[BaseModel], dict[str, Any]]] = {
     "mapping/end": (
         MappingEndCmd,
         {"mapping/end_requested": True},
+    ),
+    "mapping/abort": (
+        MappingAbortCmd,
+        {"mapping/abort_requested": True},
     ),
     "mapping/generate": (
         MappingGenerateCmd,
@@ -174,7 +179,11 @@ class MQTTClient:
             logger.warning("Unknown command topic: %s", topic)
 
     def drain_to_blackboard(self, blackboard: Any) -> None:
-        """Drain queued commands into the blackboard. Call from main thread."""
+        """Drain queued commands into the blackboard. Call from main thread.
+
+        Also resets abort flags when starting new mapping/mission to allow
+        restart after an abort.
+        """
         while True:
             try:
                 updates = self._cmd_queue.get_nowait()
@@ -189,6 +198,19 @@ class MQTTClient:
                         access=2,  # py_trees.common.Access.WRITE
                     )
                     blackboard.set(key, value)
+
+            # Reset abort flags when starting new operations
+            if updates.get("mapping/requested") is True:
+                try:
+                    blackboard.set("mapping/abort_requested", False)
+                except KeyError:
+                    pass
+            if updates.get("mission/requested") is True:
+                try:
+                    blackboard.set("mission/abort_requested", False)
+                except KeyError:
+                    pass
+
             logger.debug("Drained to blackboard: %s", list(updates.keys()))
 
     def publish_status(self, topic_suffix: str, payload: BaseModel | dict) -> None:

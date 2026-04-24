@@ -1,0 +1,94 @@
+running egg_info
+creating ../../build/robot_bt/robot_bt.egg-info
+writing ../../build/robot_bt/robot_bt.egg-info/PKG-INFO
+writing dependency_links to ../../build/robot_bt/robot_bt.egg-info/dependency_links.txt
+writing entry points to ../../build/robot_bt/robot_bt.egg-info/entry_points.txt
+writing requirements to ../../build/robot_bt/robot_bt.egg-info/requires.txt
+writing top-level names to ../../build/robot_bt/robot_bt.egg-info/top_level.txt
+writing manifest file '../../build/robot_bt/robot_bt.egg-info/SOURCES.txt'
+reading manifest file '../../build/robot_bt/robot_bt.egg-info/SOURCES.txt'
+writing manifest file '../../build/robot_bt/robot_bt.egg-info/SOURCES.txt'
+running build
+running build_py
+creating /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt
+copying robot_bt/main.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt
+copying robot_bt/__init__.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt
+copying robot_bt/config.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt
+creating /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+copying robot_bt/tree/mapping.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+copying robot_bt/tree/guards.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+copying robot_bt/tree/__init__.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+copying robot_bt/tree/common.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+copying robot_bt/tree/root.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+copying robot_bt/tree/navigation.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+copying robot_bt/tree/visualize.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+creating /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/schemas
+copying robot_bt/schemas/mqtt_messages.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/schemas
+copying robot_bt/schemas/__init__.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/schemas
+creating /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/db
+copying robot_bt/db/queries.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/db
+copying robot_bt/db/models.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/db
+copying robot_bt/db/__init__.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/db
+copying robot_bt/db/session.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/db
+creating /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/comms
+copying robot_bt/comms/ros2_bridge.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/comms
+copying robot_bt/comms/mqtt_client.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/comms
+copying robot_bt/comms/__init__.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/comms
+running install
+running install_lib
+creating /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/main.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt
+creating /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree/mapping.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree/guards.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree/__init__.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree/common.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree/root.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree/navigation.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree/visualize.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/__init__.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/config.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt
+creating /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/schemas
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/schemas/mqtt_messages.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/schemas
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/schemas/__init__.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/schemas
+creating /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/db
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/db/queries.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/db
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/db/models.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/db
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/db/__init__.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/db
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/db/session.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/db
+creating /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/comms
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/comms/ros2_bridge.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/comms
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/comms/mqtt_client.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/comms
+copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/comms/__init__.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/comms
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/main.py to main.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree/mapping.py to mapping.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree/guards.py to guards.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree/__init__.py to __init__.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree/common.py to common.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree/root.py to root.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree/navigation.py to navigation.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree/visualize.py to visualize.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/__init__.py to __init__.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/config.py to config.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/schemas/mqtt_messages.py to mqtt_messages.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/schemas/__init__.py to __init__.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/db/queries.py to queries.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/db/models.py to models.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/db/__init__.py to __init__.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/db/session.py to session.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/comms/ros2_bridge.py to ros2_bridge.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/comms/mqtt_client.py to mqtt_client.cpython-313.pyc
+byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/comms/__init__.py to __init__.cpython-313.pyc
+running install_data
+creating /home/odilj/Documents/BT_ws/install/robot_bt/share/ament_index/resource_index/packages
+copying resource/robot_bt -> /home/odilj/Documents/BT_ws/install/robot_bt/share/ament_index/resource_index/packages
+copying package.xml -> /home/odilj/Documents/BT_ws/install/robot_bt/share/robot_bt
+creating /home/odilj/Documents/BT_ws/install/robot_bt/share/robot_bt/config
+copying config/default.yaml -> /home/odilj/Documents/BT_ws/install/robot_bt/share/robot_bt/config
+creating /home/odilj/Documents/BT_ws/install/robot_bt/share/robot_bt/launch
+copying launch/robot_bt.launch.py -> /home/odilj/Documents/BT_ws/install/robot_bt/share/robot_bt/launch
+running install_egg_info
+Copying ../../build/robot_bt/robot_bt.egg-info to /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt-0.1.0-py3.13.egg-info
+running install_scripts
+Installing robot_bt script to /home/odilj/Documents/BT_ws/install/robot_bt/lib/robot_bt
+writing list of installed files to '/home/odilj/Documents/BT_ws/build/robot_bt/install.log'

@@ -61,7 +61,11 @@ class LoadMissionWaypoints(py_trees.behaviour.Behaviour):
 
 
 class StartMolaSlam(py_trees.behaviour.Behaviour):
-    """Activate MOLA LidarOdometry via /mola_runtime_param_set service."""
+    """Activate MOLA LidarOdometry via /mola_runtime_param_set service.
+
+    Stays RUNNING and retries each tick until the service becomes available.
+    Can be aborted via mission/abort_requested flag.
+    """
 
     def __init__(self, name: str, ros2_bridge: ROS2Bridge, db_session_factory: Any) -> None:
         super().__init__(name)
@@ -69,10 +73,26 @@ class StartMolaSlam(py_trees.behaviour.Behaviour):
         self._db_factory = db_session_factory
         self._future = None
 
+    def setup(self, **kwargs) -> None:
+        self.bb = self.attach_blackboard_client()
+        self.bb.register_key(key="mission/abort_requested", access=py_trees.common.Access.READ)
+
     def initialise(self) -> None:
-        self._future = self._bridge.start_mola_slam()
+        self._future = None
 
     def update(self) -> py_trees.common.Status:
+        try:
+            if self.bb.get("mission/abort_requested"):
+                logger.info("Mission abort requested")
+                return py_trees.common.Status.FAILURE
+        except KeyError:
+            pass
+
+        if self._future is None:
+            self._future = self._bridge.start_mola_slam()
+            if self._future is None:
+                logger.debug("Waiting for /mola_runtime_param_set service...")
+                return py_trees.common.Status.RUNNING
         if not self._future.done():
             return py_trees.common.Status.RUNNING
         result = self._future.result()
@@ -87,7 +107,11 @@ class StartMolaSlam(py_trees.behaviour.Behaviour):
 
 
 class StopMolaSlam(py_trees.behaviour.Behaviour):
-    """Deactivate MOLA LidarOdometry via /mola_runtime_param_set service."""
+    """Deactivate MOLA LidarOdometry via /mola_runtime_param_set service.
+
+    Stays RUNNING and retries each tick until the service becomes available.
+    Can be aborted via mission/abort_requested flag.
+    """
 
     def __init__(self, name: str, ros2_bridge: ROS2Bridge, db_session_factory: Any) -> None:
         super().__init__(name)
@@ -95,10 +119,26 @@ class StopMolaSlam(py_trees.behaviour.Behaviour):
         self._db_factory = db_session_factory
         self._future = None
 
+    def setup(self, **kwargs) -> None:
+        self.bb = self.attach_blackboard_client()
+        self.bb.register_key(key="mission/abort_requested", access=py_trees.common.Access.READ)
+
     def initialise(self) -> None:
-        self._future = self._bridge.stop_mola_slam()
+        self._future = None
 
     def update(self) -> py_trees.common.Status:
+        try:
+            if self.bb.get("mission/abort_requested"):
+                logger.info("Mission abort requested")
+                return py_trees.common.Status.FAILURE
+        except KeyError:
+            pass
+
+        if self._future is None:
+            self._future = self._bridge.stop_mola_slam()
+            if self._future is None:
+                logger.debug("Waiting for /mola_runtime_param_set service...")
+                return py_trees.common.Status.RUNNING
         if not self._future.done():
             return py_trees.common.Status.RUNNING
         result = self._future.result()
@@ -156,6 +196,9 @@ class GetNextWaypoint(py_trees.behaviour.Behaviour):
 class SetGaitPattern(py_trees.behaviour.Behaviour):
     """Call /set_gait (AddTwoInts: a=gait, b=0) for the current waypoint.
 
+    Stays RUNNING and retries each tick until the service becomes available.
+    Can be aborted via mission/abort_requested flag.
+
     Equivalent to:
       ros2 service call /set_gait example_interfaces/srv/AddTwoInts "{a: 1, b: 0}"
     """
@@ -164,18 +207,32 @@ class SetGaitPattern(py_trees.behaviour.Behaviour):
         super().__init__(name)
         self._bridge = ros2_bridge
         self._future = None
+        self._gait = 1
 
     def setup(self, **kwargs) -> None:
         self.bb = self.attach_blackboard_client()
         self.bb.register_key(key="mission/current_waypoint", access=py_trees.common.Access.READ)
+        self.bb.register_key(key="mission/abort_requested", access=py_trees.common.Access.READ)
 
     def initialise(self) -> None:
         wp = self.bb.get("mission/current_waypoint")
-        gait = wp.get("gait", 1)
-        logger.info("Setting gait to %d for waypoint %s", gait, wp.get("label"))
-        self._future = self._bridge.set_gait(gait)
+        self._gait = wp.get("gait", 1)
+        self._future = None
+        logger.info("Setting gait to %d for waypoint %s", self._gait, wp.get("label"))
 
     def update(self) -> py_trees.common.Status:
+        try:
+            if self.bb.get("mission/abort_requested"):
+                logger.info("Mission abort requested")
+                return py_trees.common.Status.FAILURE
+        except KeyError:
+            pass
+
+        if self._future is None:
+            self._future = self._bridge.set_gait(self._gait)
+            if self._future is None:
+                logger.debug("Waiting for /set_gait service...")
+                return py_trees.common.Status.RUNNING
         if not self._future.done():
             return py_trees.common.Status.RUNNING
         return py_trees.common.Status.SUCCESS

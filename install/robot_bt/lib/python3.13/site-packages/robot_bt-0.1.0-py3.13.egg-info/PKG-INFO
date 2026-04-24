@@ -1,0 +1,17 @@
+Metadata-Version: 2.4
+Name: robot_bt
+Version: 0.1.0
+Summary: Behavior tree orchestrator for legged robot mapping and navigation
+Maintainer: EvilOdil
+Maintainer-email: odiljanandith@gmail.com
+Requires-Dist: setuptools
+Requires-Dist: py-trees>=2.4.0
+Requires-Dist: paho-mqtt>=2.0
+Requires-Dist: sqlalchemy>=2.0
+Requires-Dist: psycopg2-binary>=2.9
+Requires-Dist: pydantic>=2.0
+Requires-Dist: pyyaml>=6.0
+Dynamic: maintainer
+Dynamic: maintainer-email
+Dynamic: requires-dist
+Dynamic: summary

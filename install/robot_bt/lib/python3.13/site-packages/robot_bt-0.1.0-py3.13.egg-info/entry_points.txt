@@ -1,0 +1,2 @@
+[console_scripts]
+robot_bt = robot_bt.main:run

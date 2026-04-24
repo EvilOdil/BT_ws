@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import math
 import threading
+import time
 from typing import Any
 
 import rclpy
@@ -76,6 +77,24 @@ class ROS2Bridge(Node):
 
         self._initial_pose_config = config.get("initial_pose", {})
         logger.info("ROS2Bridge node initialised")
+
+    def wait_for_services(self, timeout_sec: float = 5.0) -> bool:
+        """Wait until all required service clients become available or timeout."""
+        clients = [
+            self.dlio_start_client,
+            self.dlio_stop_client,
+            self.mola_client,
+            self.gait_client,
+        ]
+        deadline = time.monotonic() + max(timeout_sec, 0.0)
+
+        while time.monotonic() < deadline:
+            if all(client.service_is_ready() for client in clients):
+                return True
+            for client in clients:
+                if not client.service_is_ready():
+                    client.wait_for_service(timeout_sec=0.1)
+        return all(client.service_is_ready() for client in clients)
 
     # ── Callbacks ───────────────────────────────────────────────────────
 

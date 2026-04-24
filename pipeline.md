@@ -106,7 +106,7 @@ Key invariants:
 
 ```mermaid
 flowchart TB
-    Root{{"Root<br/>Selector (memory=False)"}}
+    Root{{"Root<br/>Selector (memory=True)"}}
     Map[Mapping<br/>Sequence]
     Nav[Navigation<br/>Sequence]
     Idle((Idle<br/>RUNNING))
@@ -154,9 +154,11 @@ flowchart TB
     Nav -.expands.-> NavSubtree
 ```
 
-Selector `memory=False` → each tick re-evaluates from the left, so
-mapping wins over navigation when both flags are set, and the idle node
-keeps the tree RUNNING whenever neither subtree is active.
+Selector `memory=True` → once a child is RUNNING, the selector "remembers"
+and stays on that child until it completes (SUCCESS or FAILURE). This prevents
+mapping from interrupting an active navigation (or vice versa). New commands
+are queued and start only when the current operation finishes. The idle node
+keeps the tree RUNNING whenever neither mapping nor navigation is active.
 
 ---
 

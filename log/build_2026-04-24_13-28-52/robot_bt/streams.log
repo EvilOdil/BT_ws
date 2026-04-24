@@ -1,0 +1,50 @@
+[0.378s] Invoking command in '/home/odilj/Documents/BT_ws/src/robot_bt': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/odilj/Documents/BT_ws/build/robot_bt/prefix_override:/home/odilj/.local/lib/python3.13/site-packages/colcon_core/task/python/colcon_distutils_commands:/home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages:${PYTHONPATH} /home/odilj/miniconda3/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/robot_bt build --build-base /home/odilj/Documents/BT_ws/build/robot_bt/build install --record /home/odilj/Documents/BT_ws/build/robot_bt/install.log --single-version-externally-managed install_data
+[0.522s] running egg_info
+[0.531s] writing ../../build/robot_bt/robot_bt.egg-info/PKG-INFO
+[0.531s] writing dependency_links to ../../build/robot_bt/robot_bt.egg-info/dependency_links.txt
+[0.532s] writing entry points to ../../build/robot_bt/robot_bt.egg-info/entry_points.txt
+[0.532s] writing requirements to ../../build/robot_bt/robot_bt.egg-info/requires.txt
+[0.532s] writing top-level names to ../../build/robot_bt/robot_bt.egg-info/top_level.txt
+[0.552s] reading manifest file '../../build/robot_bt/robot_bt.egg-info/SOURCES.txt'
+[0.553s] writing manifest file '../../build/robot_bt/robot_bt.egg-info/SOURCES.txt'
+[0.553s] running build
+[0.553s] running build_py
+[0.553s] copying robot_bt/main.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt
+[0.553s] copying robot_bt/__init__.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt
+[0.553s] copying robot_bt/config.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt
+[0.553s] copying robot_bt/tree/mapping.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+[0.553s] copying robot_bt/tree/guards.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+[0.553s] copying robot_bt/tree/__init__.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+[0.553s] copying robot_bt/tree/common.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+[0.553s] copying robot_bt/tree/root.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+[0.553s] copying robot_bt/tree/navigation.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+[0.553s] copying robot_bt/tree/visualize.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree
+[0.554s] copying robot_bt/schemas/mqtt_messages.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/schemas
+[0.554s] copying robot_bt/schemas/__init__.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/schemas
+[0.554s] copying robot_bt/db/queries.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/db
+[0.554s] copying robot_bt/db/models.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/db
+[0.554s] copying robot_bt/db/__init__.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/db
+[0.554s] copying robot_bt/db/session.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/db
+[0.554s] copying robot_bt/comms/ros2_bridge.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/comms
+[0.554s] copying robot_bt/comms/mqtt_client.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/comms
+[0.554s] copying robot_bt/comms/__init__.py -> /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/comms
+[0.554s] running install
+[0.556s] running install_lib
+[0.566s] copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree/mapping.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree
+[0.566s] copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree/root.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree
+[0.566s] copying /home/odilj/Documents/BT_ws/build/robot_bt/build/lib/robot_bt/tree/navigation.py -> /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree
+[0.566s] byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree/mapping.py to mapping.cpython-313.pyc
+[0.568s] byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree/root.py to root.cpython-313.pyc
+[0.568s] byte-compiling /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt/tree/navigation.py to navigation.cpython-313.pyc
+[0.570s] running install_data
+[0.570s] copying resource/robot_bt -> /home/odilj/Documents/BT_ws/install/robot_bt/share/ament_index/resource_index/packages
+[0.570s] copying package.xml -> /home/odilj/Documents/BT_ws/install/robot_bt/share/robot_bt
+[0.570s] copying config/default.yaml -> /home/odilj/Documents/BT_ws/install/robot_bt/share/robot_bt/config
+[0.570s] copying launch/robot_bt.launch.py -> /home/odilj/Documents/BT_ws/install/robot_bt/share/robot_bt/launch
+[0.570s] running install_egg_info
+[0.579s] removing '/home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt-0.1.0-py3.13.egg-info' (and everything under it)
+[0.580s] Copying ../../build/robot_bt/robot_bt.egg-info to /home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages/robot_bt-0.1.0-py3.13.egg-info
+[0.580s] running install_scripts
+[0.627s] Installing robot_bt script to /home/odilj/Documents/BT_ws/install/robot_bt/lib/robot_bt
+[0.628s] writing list of installed files to '/home/odilj/Documents/BT_ws/build/robot_bt/install.log'
+[0.642s] Invoked command in '/home/odilj/Documents/BT_ws/src/robot_bt' returned '0': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/odilj/Documents/BT_ws/build/robot_bt/prefix_override:/home/odilj/.local/lib/python3.13/site-packages/colcon_core/task/python/colcon_distutils_commands:/home/odilj/Documents/BT_ws/install/robot_bt/lib/python3.13/site-packages:${PYTHONPATH} /home/odilj/miniconda3/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/robot_bt build --build-base /home/odilj/Documents/BT_ws/build/robot_bt/build install --record /home/odilj/Documents/BT_ws/build/robot_bt/install.log --single-version-externally-managed install_data

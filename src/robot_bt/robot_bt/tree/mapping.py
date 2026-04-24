@@ -26,7 +26,11 @@ logger = logging.getLogger(__name__)
 
 
 class StartDlioSlam(py_trees.behaviour.Behaviour):
-    """Call /dlio/start (SetBool True) and wait for response."""
+    """Call /dlio/start (SetBool True) and wait for response.
+
+    If the service is not yet available, stays RUNNING and retries each tick
+    until it comes up (detach-friendly).
+    """
 
     def __init__(self, name: str, ros2_bridge: ROS2Bridge, db_session_factory: Any) -> None:
         super().__init__(name)
@@ -35,9 +39,25 @@ class StartDlioSlam(py_trees.behaviour.Behaviour):
         self._future = None
 
     def initialise(self) -> None:
-        self._future = self._bridge.start_dlio_slam()
+        self._future = None
+
+    def setup(self, **kwargs) -> None:
+        self.bb = self.attach_blackboard_client()
+        self.bb.register_key(key="mapping/abort_requested", access=py_trees.common.Access.READ)
 
     def update(self) -> py_trees.common.Status:
+        try:
+            if self.bb.get("mapping/abort_requested"):
+                logger.info("Mapping abort requested")
+                return py_trees.common.Status.FAILURE
+        except KeyError:
+            pass
+
+        if self._future is None:
+            self._future = self._bridge.start_dlio_slam()
+            if self._future is None:
+                logger.debug("Waiting for /dlio/start service...")
+                return py_trees.common.Status.RUNNING
         if not self._future.done():
             return py_trees.common.Status.RUNNING
         result = self._future.result()
@@ -131,7 +151,11 @@ class TriggerMapGeneration(py_trees.behaviour.Behaviour):
 
 
 class StopDlioSlam(py_trees.behaviour.Behaviour):
-    """Call /dlio/stop (SetBool False) and wait for response."""
+    """Call /dlio/stop (SetBool False) and wait for response.
+
+    Stays RUNNING and retries until the service becomes available.
+    Can be aborted via mapping/abort_requested flag.
+    """
 
     def __init__(self, name: str, ros2_bridge: ROS2Bridge, db_session_factory: Any) -> None:
         super().__init__(name)
@@ -139,10 +163,26 @@ class StopDlioSlam(py_trees.behaviour.Behaviour):
         self._db_factory = db_session_factory
         self._future = None
 
+    def setup(self, **kwargs) -> None:
+        self.bb = self.attach_blackboard_client()
+        self.bb.register_key(key="mapping/abort_requested", access=py_trees.common.Access.READ)
+
     def initialise(self) -> None:
-        self._future = self._bridge.stop_dlio_slam()
+        self._future = None
 
     def update(self) -> py_trees.common.Status:
+        try:
+            if self.bb.get("mapping/abort_requested"):
+                logger.info("Mapping abort requested")
+                return py_trees.common.Status.FAILURE
+        except KeyError:
+            pass
+
+        if self._future is None:
+            self._future = self._bridge.stop_dlio_slam()
+            if self._future is None:
+                logger.debug("Waiting for /dlio/stop service...")
+                return py_trees.common.Status.RUNNING
         if not self._future.done():
             return py_trees.common.Status.RUNNING
         result = self._future.result()

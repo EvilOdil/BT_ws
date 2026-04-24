@@ -25,6 +25,11 @@ class MappingGenerateCmd(BaseModel):
     session_id: str | None = None
 
 
+class MappingAbortCmd(BaseModel):
+    """Payload for robot/{id}/cmd/mapping/abort."""
+    pass
+
+
 class MissionLaunchCmd(BaseModel):
     """Payload for robot/{id}/cmd/mission/launch."""
     mission_id: str
